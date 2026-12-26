@@ -1,36 +1,117 @@
 # RunEverywhere
 
-Traza una carrera en cualquier lugar del mundo y mira cómo la corren entre 100 y 500 corredores simulados, cada uno con su ritmo, su fondo y su estrategia. Incluye las cinco maratones con más llegados en 2026: Nueva York, Londres, París, Chicago y Berlín. Está en español y en inglés, con modo claro y oscuro.
+Diseña una carrera a pie en cualquier lugar del mundo y mira cómo la corren cientos de participantes simulados, cada uno con su ritmo, su fondo y su estrategia.
 
 Web: https://gonfa1999.github.io/RunEverywhere/
 
-## Probarla
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/portada-dark.webp">
+  <img src="docs/portada-light.webp" alt="Portada de RunEverywhere, con el recorrido de la maratón de Berlín y los corredores en marcha">
+</picture>
 
-Es una web estática, sin compilación ni claves:
+## Contenido
+
+- [Qué puedes hacer](#qué-puedes-hacer)
+- [Cómo funciona la simulación](#cómo-funciona-la-simulación)
+- [Ejecutarla en local](#ejecutarla-en-local)
+- [Estructura del código](#estructura-del-código)
+- [Servicios externos](#servicios-externos)
+- [Privacidad](#privacidad)
+- [Límites](#límites)
+- [Fuentes y créditos](#fuentes-y-créditos)
+
+## Qué puedes hacer
+
+- **Elegir el recorrido.** Corre una de las cinco maratones con más llegados en 2026 (Nueva York, Londres, París, Chicago y Berlín), traza la tuya sobre el mapa o importa un GPX.
+- **Reunir a los corredores.** Entre 100 y 500, de populares a élite. El dorsal 1 eres tú, y puedes cambiar el ritmo, el fondo y la estrategia de cualquiera.
+- **Decidir el clima.** Temperatura, humedad, viento y avituallamientos, con el efecto de cada uno sobre tu tiempo.
+- **Seguir la carrera.** Clasificación en directo, perfil de altitud, zonas de ritmo y velocidad de hasta 3600×.
+- **Compartirla.** El enlace contiene la carrera completa, y quien lo abre ve el mismo resultado en la primera salida.
+
+Funciona en ordenador y en móvil, en español y en inglés, con modo claro y oscuro y mapa o satélite.
+
+| Carrera en marcha | Clima |
+| --- | --- |
+| ![Clasificación en directo de la maratón de Nueva York en modo oscuro](docs/carrera.webp) | ![Ajustes de temperatura, humedad, viento y avituallamientos](docs/clima.webp) |
+
+## Cómo funciona la simulación
+
+Cada corredor tiene un ritmo de referencia, el que aguanta en 10 km llanos, y una reserva de energía que se agota justo en la meta si reparte bien el esfuerzo. El modelo avanza en pasos cortos y en cada uno calcula la velocidad y el gasto.
+
+| Factor | Qué hace |
+| --- | --- |
+| Distancia | El ritmo cae al alargar la carrera, según la fórmula de Riegel y el fondo de cada corredor. |
+| Esfuerzo | Ir un 10 % más rápido gasta la reserva un 60 % más deprisa, así que salir a tope se paga. |
+| Cuestas | Coste de subir y bajar según Minetti y otros (2002). En bajada se aprovecha solo la mitad de la ventaja. |
+| Calor | Frena a partir de unos 10 °C, y más cuanto más tiempo se pasa corriendo. |
+| Viento | Se compara con el rumbo de cada tramo: de cara frena más de lo que ayuda de espaldas. |
+| Agua e hidratos | Se bebe en cada avituallamiento. Con calor, perder más de un 2 % del peso frena. |
+| Azar | Una forma del día distinta para cada corredor, fijada por una semilla para poder repetir la carrera. |
+
+La página [Sobre la página](https://gonfa1999.github.io/RunEverywhere/sobre.html) lo explica con gráficos.
+
+## Ejecutarla en local
+
+Es una web estática: no hay que compilar, instalar dependencias ni conseguir claves. Hace falta conexión para cargar el mapa y calcular las rutas.
 
 ```sh
-python3 -m http.server 8000   # y abre http://localhost:8000
-node --test                   # pruebas del modelo de carrera y de los enlaces
+git clone https://github.com/gonfa1999/RunEverywhere.git
+cd RunEverywhere
+python3 -m http.server 8000
 ```
 
-Antes de subir cambios en un `.js` o `.css`, ejecuta `node version.js`. Cambia la versión con la que las páginas piden sus archivos, para que ningún navegador use uno antiguo de su caché.
+Después abre http://localhost:8000.
 
-## Archivos
+Las pruebas usan solo Node.js y cubren el modelo de carrera, los enlaces, los GPX y las traducciones:
 
-- `index.html` y `home.js`: portada, con una carrera de ejemplo en marcha.
-- `carrera.html` y `app.js`: la herramienta (mapa, recorrido, participantes y animación).
-- `sobre.html` y `chart.js`: explicación de la página y gráfico de estrategias.
-- `site.css` y `site.js`: colores, modo oscuro, menú superior, idioma y compartir.
-- `motion.js` y `wind.js`: animaciones comunes y rachas de viento sobre el mapa. Con «reducir movimiento» activado en el sistema no se mueve nada.
-- `i18n.js`: textos en español e inglés. Los de «Sobre la página» están en `sobre.html`.
-- `course.js`: distancias, zonas de ritmo y carácter del recorrido.
-- `weather.js`: calor, viento y avituallamientos. El día de referencia (10 °C, sin viento, agua cada 5 km) no cambia ningún resultado, y así los enlaces antiguos dan lo mismo.
-- `gpx.js`: lee un GPX y lo reduce a un trazado de hasta 500 puntos que cabe en el enlace.
-- `racemap.js`: capas del mapa que comparten la portada y la herramienta.
-- `marathons.js`: trazados y altitudes de las cinco maratones.
-- `field.js`: sorteo del pelotón a partir de una semilla.
-- `sim.js`: modelo de carrera (cansancio, cuestas y estrategias), sin dependencias de la página.
-- `share.js`: guarda una carrera en el enlace y valida la que llega en uno.
+```sh
+node --test
+```
+
+### Publicar cambios
+
+GitHub Pages publica la rama `main`. Si has cambiado algún `.js` o `.css`, ejecuta esto antes de subirlo:
+
+```sh
+node version.js
+```
+
+Actualiza la versión con la que las páginas piden sus archivos. Sin ese paso, un navegador puede mezclar la página nueva con un archivo antiguo de su caché. Las pruebas avisan si se te olvida.
+
+## Estructura del código
+
+JavaScript sin framework. El mapa usa [MapLibre GL JS](https://maplibre.org). Los módulos del modelo no dependen de la página, y por eso se pueden probar con Node.
+
+**Páginas**
+
+| Archivos | Contenido |
+| --- | --- |
+| `index.html`, `home.js` | Portada, con una carrera de ejemplo en marcha |
+| `carrera.html`, `app.js` | La herramienta: mapa, recorrido, clima, corredores y clasificación |
+| `sobre.html`, `chart.js` | Explicación de la web y gráfico de estrategias |
+
+**Modelo y datos**
+
+| Archivo | Contenido |
+| --- | --- |
+| `sim.js` | Modelo de carrera: cansancio, cuestas y estrategias |
+| `weather.js` | Calor, viento y avituallamientos |
+| `course.js` | Distancias, zonas de ritmo y carácter del recorrido |
+| `field.js` | Sorteo de los corredores a partir de una semilla |
+| `gpx.js` | Lee un GPX y lo reduce a un trazado que cabe en un enlace |
+| `share.js` | Guarda una carrera en el enlace y valida la que llega en uno |
+| `marathons.js` | Trazados y altitudes de las cinco maratones |
+
+**Interfaz**
+
+| Archivo | Contenido |
+| --- | --- |
+| `site.css`, `site.js` | Colores, modo oscuro, menú, idioma y botón de compartir |
+| `i18n.js` | Textos en español e inglés. Los párrafos de la portada y de «Sobre la página» están en su HTML |
+| `racemap.js` | Capas del mapa que comparten la portada y la herramienta |
+| `motion.js`, `wind.js` | Animaciones y rachas de viento. Respetan «reducir movimiento» |
+
+Dos cambios alteran las carreras ya compartidas: modificar el sorteo de `field.js` y modificar los resultados de `sim.js` o `weather.js`. El día de referencia (10 °C, 50 % de humedad, sin viento y agua cada 5 km) debe dar siempre lo mismo que correr sin clima.
 
 ## Servicios externos
 
@@ -44,16 +125,33 @@ Antes de subir cambios en un `.js` o `.css`, ejecuta `node version.js`. Cambia l
 
 Son servicios gratuitos pensados para poco tráfico. Si la web crece, habrá que contratar o alojar las rutas y el buscador.
 
-## Fuentes del clima
+## Privacidad
+
+- No hay cuentas, y la carrera se guarda en tu navegador.
+- El GPX se lee en tu navegador y no se sube. Las horas y las pulsaciones se descartan.
+- Si compartes una carrera importada, el enlace incluye el trazado completo, también el punto de salida.
+- Los servicios de la tabla anterior reciben la zona que miras, los puntos que marcas y lo que buscas.
+
+## Límites
+
+Los tiempos son estimaciones y no sirven para planificar tu salud ni tu entrenamiento. El modelo no cuenta el frío extremo, ir a rebufo, las curvas ni los atascos de la salida, y supone un corredor de 70 kg.
+
+## Fuentes y créditos
+
+### Clima
 
 - Calor: índice WBGT simplificado de la oficina meteorológica australiana. La pérdida de ritmo se ajusta a [Ely y otros (2007)](https://experts.umn.edu/en/publications/impact-of-weather-on-marathon-running-performance/) y [El Helou y otros (2012)](https://pmc.ncbi.nlm.nih.gov/articles/PMC3359364).
 - Viento: [da Silva y otros (2022)](https://pubmed.ncbi.nlm.nih.gov/35834628/), un 6,13 % más de gasto por cada 1 % del peso en contra. Que a la altura del corredor llegue la mitad del viento, y que empujar ayude la mitad de lo que frena, son aproximaciones propias.
 - Sudor: ajustado a las tablas para [18 °C](https://pmc.ncbi.nlm.nih.gov/articles/PMC2492017/table/tbl2) y [28 °C](https://pmc.ncbi.nlm.nih.gov/articles/PMC2492017/table/tbl3). El umbral del 2 % y su relación con el calor salen de [Kenefick](https://www.gssiweb.org/sports-science-exchange/article/sse-152-hydration-and-aerobic-performance-impact-of-environment). Lo que frena cada 1 % de más y el efecto de los hidratos son estimaciones propias.
 
-## Datos de las maratones
+### Maratones
 
 Los trazados siguen las calles de los recorridos, pero no son oficiales. La distancia se ajusta a 42,195 km.
 
 - Nueva York, Londres, Chicago y Berlín: [marathon-majors](https://github.com/jojomango/marathon-majors), sobre datos de © colaboradores de [OpenStreetMap](https://www.openstreetmap.org/copyright), licencia ODbL 1.0. Altitudes de USGS 3DEP y Copernicus EU-DEM (© Unión Europea).
 - París: calculado con las rutas a pie de OpenStreetMap, con la misma licencia. Altitudes de Terrain Tiles.
 - Llegados en 2026: [Marathon Handbook](https://marathonhandbook.com/2026-running-year-in-review/) y, para París, [marathons.com](https://www.marathons.com/fr/divers/marathon-de-paris-2026-notre-recit-au-coeur-du-peloton-avec-57-464-finishers_6jo1).
+
+### Mapas
+
+Mapa y capturas: © [OpenMapTiles](https://openmaptiles.org) y colaboradores de [OpenStreetMap](https://www.openstreetmap.org/copyright), servido por OpenFreeMap. Imágenes de satélite de Esri, Maxar, Earthstar Geographics y la comunidad de usuarios SIG.
