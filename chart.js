@@ -32,6 +32,6 @@ const StrategyChart = (() => {
     };
     svg.onpointerleave = () => { tip.hidden = true; cross.setAttribute('hidden', ''); pts.innerHTML = ''; };
   }
-  function mount(box) { let w = 0; const ro = new ResizeObserver(() => { if (box.clientWidth !== w) { w = box.clientWidth; draw(box); } }); ro.observe(box); Site.onchange(what => { if (what === 'lang') draw(box); }); }
+  function mount(box) { let w = 0; Motion.seen(box, () => { if (box.querySelector('svg')) box.querySelectorAll('svg>path').forEach(p => Motion.draw(p, 1400)); }, 0.4); const ro = new ResizeObserver(() => { if (box.clientWidth !== w) { w = box.clientWidth; draw(box); } }); ro.observe(box); Site.onchange(what => { if (what === 'lang') draw(box); }); }
   return { mount };
 })();

@@ -25,6 +25,16 @@ const RaceMap = (() => {
     map.addLayer({ id: 'podium', type: 'symbol', source: 'field', filter: ['==', ['get', 'kind'], 1], layout: { 'text-field': ['get', 'label'], 'text-font': ['Noto Sans Bold'], 'text-size': 12, 'text-allow-overlap': true, 'text-ignore-placement': true, 'symbol-sort-key': ['get', 'z'] }, paint: { 'text-color': '#fff' } });
     map.addLayer({ id: 'followed', type: 'symbol', source: 'field', filter: ['==', ['get', 'kind'], 2], layout: { 'text-field': ['get', 'label'], 'text-font': ['Noto Sans Bold'], 'text-size': 14, 'text-anchor': 'bottom', 'text-offset': [0, -1], 'text-allow-overlap': true }, paint: halo });
   }
+  /* Dibuja el recorrido de la salida a la meta. Devuelve una función que lo corta. */
+  function sweep(map, c, ms, done) {
+    let id = 0, t0 = 0, waiting = false; const D = c.cum.at(-1);
+    const step = now => {
+      if (!t0 && map.isMoving()) { if (!waiting) { waiting = true; map.getSource('route')?.setData(none); } id = requestAnimationFrame(step); return; } // espera a que la cámara llegue
+      t0 ||= now; const f = Motion.ease((now - t0) / ms), src = map.getSource('route'); if (!src) return done?.();
+      src.setData(line(f < 1 ? Course.slice(c, 0, Math.max(1, D * f)) : c.coords)); if (f < 1) id = requestAnimationFrame(step); else done?.();
+    };
+    id = requestAnimationFrame(step); return () => cancelAnimationFrame(id);
+  }
   const run = (runners, course, seed, wx = null) => { if (wx?.wind) Course.headings(course); return runners.map((r, i) => ({ r, i, res: Sim.simulate(course, r, seed + i * 7919, wx) })); };
   const standings = (race, T) => race.map(x => ({ ...x, d: Sim.at(x.res, x.res.dist, T), en: Sim.at(x.res, x.res.energy, T), done: T >= x.res.finish }))
     .sort((a, b) => a.done && b.done ? a.res.finish - b.res.finish : b.done - a.done || b.d - a.d || a.i - b.i);
@@ -33,6 +43,6 @@ const RaceMap = (() => {
   const bounds = c => c.reduce((b, p) => b.extend(p), new maplibregl.LngLatBounds());
   const pad = n => String(n).padStart(2, '0');
   const clock = s => { s = Math.round(s); const h = s / 3600 | 0, m = (s % 3600) / 60 | 0; return (h ? h + ':' + pad(m) : m) + ':' + pad(s % 60); };
-  return { style, addLayers, line, none, run, standings, field, bounds, clock };
+  return { style, addLayers, sweep, line, none, run, standings, field, bounds, clock };
 })();
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');

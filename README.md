@@ -21,6 +21,7 @@ Antes de subir cambios en un `.js` o `.css`, ejecuta `node version.js`. Cambia l
 - `carrera.html` y `app.js`: la herramienta (mapa, recorrido, participantes y animación).
 - `sobre.html` y `chart.js`: explicación de la página y gráfico de estrategias.
 - `site.css` y `site.js`: colores, modo oscuro, menú superior, idioma y compartir.
+- `motion.js` y `wind.js`: animaciones comunes y rachas de viento sobre el mapa. Con «reducir movimiento» activado en el sistema no se mueve nada.
 - `i18n.js`: textos en español e inglés. Los de «Sobre la página» están en `sobre.html`.
 - `course.js`: distancias, zonas de ritmo y carácter del recorrido.
 - `weather.js`: calor, viento y avituallamientos. El día de referencia (10 °C, sin viento, agua cada 5 km) no cambia ningún resultado, y así los enlaces antiguos dan lo mismo.

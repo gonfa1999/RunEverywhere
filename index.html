@@ -9,9 +9,10 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.0/dist/maplibre-gl.css" integrity="sha384-uTttxo/aOKbdE5RlD/SPzSDoDmNvGlUYPjONi2MN/b7c9HPSvW07OIuyP7uL6jxK" crossorigin="anonymous">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M7 25c0-9 18-5 18-13a6 6 0 0 0-12 0' fill='none' stroke='%23e65100' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="site.css?v=bbfbc915af">
-<script src="i18n.js?v=bbfbc915af"></script>
-<script src="site.js?v=bbfbc915af"></script>
+<link rel="stylesheet" href="site.css?v=af5567ef14">
+<script src="i18n.js?v=af5567ef14"></script>
+<script src="motion.js?v=af5567ef14"></script>
+<script src="site.js?v=af5567ef14"></script>
 <style>
 .hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);height:calc(100dvh - 64px);min-height:560px;max-height:940px;border-bottom:1px solid var(--rule)}
 .intro{align-self:center;padding:32px 40px 32px max(24px,calc(50vw - 616px))}
@@ -34,9 +35,13 @@ h2{margin:0 0 12px;font-size:clamp(28px,3.2vw,42px);line-height:1.1;letter-spaci
 .five svg path{vector-effect:non-scaling-stroke;stroke-width:3}
 .five b{font-size:17px;line-height:1.25}
 .steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:40px;margin:0;padding:0;list-style:none;counter-reset:s}
-.steps li{counter-increment:s;padding-top:20px;border-top:3px solid var(--lilac)}.steps li::before{content:counter(s);display:block;margin-bottom:12px;color:var(--orange);font-size:40px;font-weight:700;line-height:1}
+.steps li{counter-increment:s;padding-top:23px;background:linear-gradient(var(--lilac),var(--lilac)) 0 0/100% 3px no-repeat}.steps li::before{content:counter(s);display:block;margin-bottom:12px;color:var(--orange);font-size:40px;font-weight:700;line-height:1}
 .steps h3{margin:0 0 6px;font-size:20px;letter-spacing:-.02em}.steps p{color:var(--soft);font-size:16px}
 .last{background:var(--lilac-soft)}
+@media(prefers-reduced-motion:no-preference){
+ .intro h1{animation:run-in .7s cubic-bezier(.16,.84,.3,1) backwards}.intro p{animation:show .6s .3s backwards}.cta{animation:show .6s .45s backwards}.board{animation:show .5s 1.5s backwards}
+ @keyframes run-in{from{opacity:0;transform:translateX(-56px) skewX(-8deg)}}@keyframes show{from{opacity:0}}
+}
 @media(max-width:1000px){.five{grid-template-columns:1fr;border-bottom:0}.five li+li{border-left:0}.five li{border-bottom:1px solid var(--rule)}.five a{grid-template-columns:88px 1fr;column-gap:18px;padding:12px 0}.five svg{grid-row:1/4;height:76px;margin:0}}
 @media(max-width:820px){
  .hero{display:block;height:auto;max-height:none}.intro{padding:36px 16px 28px}.intro h1{font-size:clamp(40px,12.6vw,60px)}.intro p{font-size:18px;margin-bottom:22px}
@@ -83,13 +88,13 @@ h2{margin:0 0 12px;font-size:clamp(28px,3.2vw,42px);line-height:1.1;letter-spaci
 </main>
 <footer class="foot"><span>RunEverywhere</span><span><span data-lang="es">Mapa © OpenStreetMap, OpenMapTiles y OpenFreeMap. Trazados no oficiales.</span><span data-lang="en">Map © OpenStreetMap, OpenMapTiles and OpenFreeMap. Unofficial courses.</span></span><a href="https://github.com/gonfa1999/RunEverywhere"><span data-lang="es">Código en GitHub</span><span data-lang="en">Code on GitHub</span></a></footer>
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.0/dist/maplibre-gl.js" integrity="sha384-5+cfbwT0iiub6VsQAdn6yz16nr6sDiQoHx6tm4O8OVYXHYOxcffFmCJBL0dgdvGp" crossorigin="anonymous"></script>
-<script src="marathons.js?v=bbfbc915af"></script>
-<script src="weather.js?v=bbfbc915af"></script>
-<script src="sim.js?v=bbfbc915af"></script>
-<script src="course.js?v=bbfbc915af"></script>
-<script src="field.js?v=bbfbc915af"></script>
-<script src="racemap.js?v=bbfbc915af"></script>
-<script src="chart.js?v=bbfbc915af"></script>
-<script src="home.js?v=bbfbc915af"></script>
+<script src="marathons.js?v=af5567ef14"></script>
+<script src="weather.js?v=af5567ef14"></script>
+<script src="sim.js?v=af5567ef14"></script>
+<script src="course.js?v=af5567ef14"></script>
+<script src="field.js?v=af5567ef14"></script>
+<script src="racemap.js?v=af5567ef14"></script>
+<script src="chart.js?v=af5567ef14"></script>
+<script src="home.js?v=af5567ef14"></script>
 </body>
 </html>

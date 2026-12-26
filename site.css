@@ -46,3 +46,22 @@ p{margin:0}
 .chart details{margin-top:10px;font-size:14px}.chart summary{min-height:44px;line-height:44px;cursor:pointer;font-weight:500}
 .scroll{overflow-x:auto}table{border-collapse:collapse;width:100%}th,td{padding:8px 10px 8px 0;border-bottom:1px solid var(--rule);text-align:left}
 @media(max-width:820px){.wrap{width:calc(100% - 32px)}}
+/* Movimiento */
+.unseen{opacity:0}
+@media(prefers-reduced-motion:no-preference){
+ @view-transition{navigation:auto}
+ .bar{view-transition-name:bar}
+ ::view-transition-group(*){animation-duration:.28s}
+ ::view-transition-old(root){animation:vt-out .16s ease-in both}
+ ::view-transition-new(root){animation:vt-in .28s ease-out both}
+ @keyframes vt-out{to{opacity:0}}
+ @keyframes vt-in{from{opacity:0}}
+ .btn,.go,#menu>a,#menu button,.races button,.list li>button,.five a,.seg label,.toc a{transition:background-color .16s,color .16s,border-color .16s,box-shadow .16s,transform .16s}
+ .btn:active:enabled,.go:active,a.btn:active{transform:scale(.97)}
+ #theme svg{transition:transform .4s cubic-bezier(.22,.8,.3,1)}#theme:hover svg{transform:rotate(24deg)}
+ .tip{transition:left .12s ease-out}
+}
+@media(max-width:820px) and (prefers-reduced-motion:no-preference){
+ .bar.open #menu{animation:drop .22s cubic-bezier(.22,.8,.3,1)}
+ @keyframes drop{from{opacity:0;transform:translateY(-10px)}}
+}

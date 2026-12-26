@@ -73,10 +73,14 @@ function legNear(pt) { // tramo entre puntos sobre el que se ha pulsado, o -1
   let i = 0; while (i < base.legs.length - 1 && base.legs[i] < at) i++;
   return i;
 }
+let sweepNext = true, sweeping = null; // el recorrido se traza solo al abrir la página o al elegir otro, no en cada retoque
 function drawRoute() {
   if (!ready) return;
   const zoned = $('zonemap').checked && course?.hasEle && !!lap;
-  map.getSource('route').setData(!base ? RaceMap.none : zoned ? { type: 'FeatureCollection', features: Course.zones(lap).map(z => RaceMap.line(Course.slice(lap, z.from, z.to), z.zone)) } : RaceMap.line(base.coords));
+  if (sweeping && (sweeping.base !== base || zoned)) { sweeping.stop(); sweeping = null; }
+  if (sweepNext && course && !zoned && !Motion.calm) { sweeping = { base, stop: RaceMap.sweep(map, base, 1100, () => sweeping = null) }; }
+  if (course) sweepNext = false;
+  if (!sweeping) map.getSource('route').setData(!base ? RaceMap.none : zoned ? { type: 'FeatureCollection', features: Course.zones(lap).map(z => RaceMap.line(Course.slice(lap, z.from, z.to), z.zone)) } : RaceMap.line(base.coords));
   const D = base ? base.cum.at(-1) : 0, gap = [1, 5, 10, 50, 100, 500, 1000].find(g => D / 1000 / g <= 16) || 5000, marks = [];
   for (let k = gap; k * 1000 < D; k += gap) marks.push({ type: 'Feature', properties: { k: Site.num(k) + ' km' }, geometry: { type: 'Point', coordinates: along(base.coords, base.cum, k * 1000) } });
   map.getSource('kms').setData({ type: 'FeatureCollection', features: marks });
@@ -107,7 +111,7 @@ document.querySelectorAll('[name=base]').forEach(i => i.onchange = setBase);
 function fit(anim = !calm) {
   const c = base ? base.coords : S.pts; if (!map || c.length < 2) return;
   map.resize();
-  map.fitBounds(RaceMap.bounds(c), { padding: { top: innerWidth > 1000 ? 84 : 120, bottom: 40, left: 40, right: 60 }, animate: anim, maxZoom: 16 });
+  map.fitBounds(RaceMap.bounds(c), { padding: { top: innerWidth > 1000 ? 84 : 120, bottom: 40, left: 40, right: 60 }, animate: anim, duration: 1300, maxZoom: 16 });
 }
 
 /* ---------- Recorrido ---------- */
@@ -237,7 +241,7 @@ $('runners').addEventListener('input', e => {
 $('runners').addEventListener('change', e => { if (e.target.dataset.k === 'pace') { e.target.value = clock(field[e.target.closest('li').dataset.i].pace); e.target.setAttribute('aria-invalid', false); } });
 $('runners').addEventListener('click', e => {
   const b = e.target.closest('li>button'); if (!b) return; const i = +b.parentNode.dataset.i;
-  open = open === i ? -1 : i; renderField(); $('runners').querySelector(`[data-i="${i}"]>button`).focus({ preventScroll: true });
+  open = open === i ? -1 : i; renderField(); const f = $('runners').querySelector('.form'); if (f) Motion.play(f, [{ height: 0, paddingBlock: 0, opacity: 0, overflow: 'hidden' }, { height: f.offsetHeight + 'px', opacity: 1, overflow: 'hidden' }], 240); $('runners').querySelector(`[data-i="${i}"]>button`).focus({ preventScroll: true });
 });
 $('filter').oninput = renderField;
 const redraw = () => { makeField(); renderField(); dirty(); };
@@ -255,13 +259,53 @@ function launch() {
   race.end = Math.max(...race.map(x => x.res.finish)); race.win = Math.min(...race.map(x => x.res.finish));
   const want = race.end / 75, sp = SPEEDS.reduce((a, b) => Math.abs(Math.log(b / want)) < Math.abs(Math.log(a / want)) ? b : a);
   $('speed').value = sp; $('scrub').max = Math.ceil(race.end); T = 0;
-  show('race'); fit(); playing = true; last = 0; cancelAnimationFrame(frame); frame = requestAnimationFrame(tick);
+  show('race'); fit(); playing = true; last = 0; countdown(); cancelAnimationFrame(frame); frame = requestAnimationFrame(tick);
 }
-function stop() { playing = false; cancelAnimationFrame(frame); if (ready) map.getSource('field').setData({ type: 'FeatureCollection', features: [] }); }
+/* Cuenta atrás: la carrera ya está en marcha, pero el reloj espera. Cualquier mando de la carrera se la salta. */
+let goAt = 0, countId = 0;
+function countdown() {
+  endCount(); if (Motion.calm) return;
+  const BEAT = 550, box = $('count'), beat = i => {
+    if (i > 3) return endCount();
+    box.hidden = false; box.textContent = i < 3 ? 3 - i : t('goNow');
+    Motion.play(box, [{ transform: 'scale(1.5)', opacity: 0 }, { transform: 'scale(1)', opacity: 1, offset: 0.35 }, { transform: 'scale(1)', opacity: 1, offset: 0.7 }, { transform: 'scale(.8)', opacity: 0 }], BEAT, { fill: 'both' });
+    countId = setTimeout(beat, BEAT, i + 1);
+  };
+  goAt = performance.now() + BEAT * 3; beat(0);
+}
+function endCount() { clearTimeout(countId); goAt = 0; $('count').hidden = true; }
+/* Avisos de llegada, solo cuando pasan en directo. */
+let bannerId = 0;
+function banner(txt) {
+  clearTimeout(bannerId); const b = $('banner'); b.textContent = txt; if (!txt) return;
+  Motion.play(b, [{ transform: 'translate(-50%,24px)', opacity: 0 }, { transform: 'translate(-50%,0)', opacity: 1 }], 320); bannerId = setTimeout(banner, 4500, '');
+}
+function goal() { // ondas en la meta
+  if (!map || Motion.calm) return;
+  const el = document.createElement('div'); el.className = 'goal'; el.innerHTML = '<i></i><i></i><i></i>';
+  const m = new maplibregl.Marker({ element: el }).setLngLat(course.coords.at(-1)).addTo(map);
+  [...el.children].forEach((r, i) => Motion.play(r, [{ transform: 'scale(.1)', opacity: 1 }, { transform: 'scale(1)', opacity: 0 }], 1300, { delay: i * 260, fill: 'both' })); setTimeout(() => m.remove(), 2100);
+}
+function arrivals(before) {
+  const who = follow ?? 0, me = race[who].res.finish, hit = f => before < f && T >= f;
+  if (hit(race.win)) { goal(); banner(t('wonBy', { name: race.find(x => x.res.finish === race.win).r.name, t: clock(race.win) })); }
+  else if (hit(me)) { goal(); banner(t('arrived', { name: race[who].r.name, p: race.filter(x => x.res.finish < me).length + 1, n: race.length, t: clock(me) })); }
+}
+function stop() { endCount(); banner(''); playing = false; cancelAnimationFrame(frame); if (ready) map.getSource('field').setData({ type: 'FeatureCollection', features: [] }); }
 function tick(now) {
   if (!race) return;
-  if (playing) { if (last) T = Math.min(race.end, T + Math.min(now - last, 200) / 1000 * $('speed').value); last = now; if (T >= race.end) playing = false; }
+  if (playing && now >= goAt) {
+    const before = T; if (last) T = Math.min(race.end, T + Math.min(now - last, 200) / 1000 * $('speed').value); last = now;
+    arrivals(before); if (T >= race.end) playing = false;
+  }
   paint(now); if (playing) frame = requestAnimationFrame(tick);
+}
+/* La cámara se acerca al corredor elegido y luego va pegada a él. */
+let cam = null;
+function chase(to) {
+  const f = cam && !Motion.calm ? Motion.ease((performance.now() - cam.at) / 900) : 1;
+  if (f >= 1) { map.jumpTo(cam ? { center: to, zoom: cam.to } : { center: to }); cam = null; return; }
+  map.jumpTo({ center: [cam.c.lng + (to[0] - cam.c.lng) * f, cam.c.lat + (to[1] - cam.c.lat) * f], zoom: cam.z + (cam.to - cam.z) * f });
 }
 const standings = () => RaceMap.standings(race, T);
 function paint(now = 1e12) {
@@ -270,7 +314,7 @@ function paint(now = 1e12) {
     mapAt = now === 1e12 ? 0 : now;
     map.getSource('field').setData(RaceMap.field(st, course, follow));
   }
-  if (follow != null && map && playing) { const x = st.find(x => x.i === follow); map.setCenter(along(course.coords, course.cum, x.d)); }
+  if (follow != null && map && playing) { chase(along(course.coords, course.cum, st.find(x => x.i === follow).d)); }
   $('clock').textContent = clock(T); $('scrub').value = T; $('pp').textContent = t(playing ? 'pause' : T >= race.end ? 'repeat' : 'resume');
   dots(st);
   if (now - rankAt > 400 || !playing) { rankAt = now === 1e12 ? 0 : now; rank(st); }
@@ -286,8 +330,20 @@ function rank(st) {
     const gap = p ? (x.done ? x.res.finish : T) - Sim.timeAt(lead.res, x.d) : 0;
     return `<li${p < 3 ? ' class="top"' : ''}><button data-i="${x.i}" aria-pressed="${x.i === follow}"><span class="n">${p + 1}</span><span><b>${esc(x.r.name)}</b><small>${t('strat.' + x.r.strategy)}</small></span><span class="t">${x.done ? clock(x.res.finish) : p ? '+' + clock(gap) : km(x.d)}<small>${pace ? clock(pace) + ' min/km' : t('atStart')}</small></span></button></li>`;
   }).join('');
-  if (active != null) $('rank').querySelector(`[data-i="${active}"]`)?.focus({ preventScroll: true });
+  overtakes(st); if (active != null) $('rank').querySelector(`[data-i="${active}"]`)?.focus({ preventScroll: true });
   splits(me);
+}
+/* Los adelantamientos se ven: cada fila sale de donde estaba. Solo se mueven las que están a la vista. */
+let order = [];
+function overtakes(st) {
+  const was = new Map(order.map((i, p) => [i, p])), rows = $('rank').children; order = st.map(x => x.i);
+  if (!playing || Motion.calm || !was.size || document.hidden) return;
+  const h = rows[0].offsetHeight, top = $('rank').getBoundingClientRect().top, a = Math.max(0, Math.floor(-top / h)), b = Math.min(rows.length, Math.ceil((innerHeight - top) / h));
+  for (let p = a; p < b; p++) {
+    const d = (was.get(order[p]) ?? p) - p; if (!d) continue;
+    if (d > 0) rows[p].classList.add('up');
+    Motion.play(rows[p], [{ transform: `translateY(${Math.max(-5, Math.min(5, d)) * h}px)` }, { transform: 'none' }], 340);
+  }
 }
 function splits(me) {
   const box = $('splits'); box.hidden = follow == null; if (follow == null) return;
@@ -304,11 +360,15 @@ $('rank').addEventListener('pointerup', e => { if (press?.i != null && Math.abs(
 $('rank').addEventListener('keydown', e => { const b = e.target.closest('button'); if (b && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pick(+b.dataset.i); } });
 function pick(i) {
   follow = follow === i ? null : i;
-  if (follow == null) fit(); else if (map) map.jumpTo({ center: along(course.coords, course.cum, Sim.at(race[i].res, race[i].res.dist, T)), zoom: Math.max(map.getZoom(), 14) });
+  if (follow == null) { cam = null; fit(); }
+  else if (map) {
+    const to = { center: along(course.coords, course.cum, Sim.at(race[i].res, race[i].res.dist, T)), zoom: Math.max(map.getZoom(), 14) }; map.stop();
+    if (playing) cam = { at: performance.now(), c: map.getCenter(), z: map.getZoom(), to: to.zoom }; else map.easeTo({ ...to, duration: 900, animate: !calm });
+  }
   document.querySelector('.body').scrollTop = 0; paint();
 }
-$('pp').onclick = () => { if (!race) return; if (!playing && T >= race.end) T = 0; playing = !playing; last = 0; cancelAnimationFrame(frame); playing ? frame = requestAnimationFrame(tick) : paint(); };
-$('scrub').oninput = e => { T = Math.min(+e.target.value, race.end); last = 0; if (!playing) paint(); };
+$('pp').onclick = () => { if (!race) return; endCount(); if (!playing && T >= race.end) T = 0; playing = !playing; last = 0; cancelAnimationFrame(frame); playing ? frame = requestAnimationFrame(tick) : paint(); };
+$('scrub').oninput = e => { endCount(); T = Math.min(+e.target.value, race.end); last = 0; if (!playing) paint(); };
 $('speed').innerHTML = SPEEDS.map(s => `<option value="${s}">${s}×</option>`).join('');
 
 /* ---------- Perfil ---------- */
@@ -327,6 +387,7 @@ function profile() {
     + (course.hasEle ? `<text x="0" y="${Y(hi) + 4}">${Math.round(hi)} m</text>${Y(lo) - Y(hi) > 16 ? `<text x="0" y="${Y(lo) + 4}">${Math.round(lo)} m</text>` : ''}` : `<text x="0" y="14">${t('noEleShort')}</text>`) + ticks + aidAt().slice(0, 400).map(d => `<circle cx="${X(d).toFixed(1)}" cy="${H - b + 2}" r="3.5" style="fill:var(--bg);stroke:var(--violet)" stroke-width="2"/>`).join('') + '<g id="dots"></g>';
   if (race) dots(standings());
 }
+const revealProfile = () => Motion.play($('prof'), [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], 1100, { easing: 'ease-in-out' });
 function dots(st) {
   const g = $('dots'); if (!g) return;
   g.innerHTML = st.map((x, p) => ({ ...x, p })).reverse().sort((a, b) => (a.i === follow) - (b.i === follow)).map(x => { const me = x.i === follow, f = Math.min(course.prof.length - 1, x.d / course.step), i = f | 0, e = course.prof[i] + ((course.prof[i + 1] ?? course.prof[i]) - course.prof[i]) * (f - i); return `<circle cx="${X(x.d).toFixed(1)}" cy="${Y(e).toFixed(1)}" r="${me ? 6 : x.p < 3 ? 5 : 3}" style="fill:${me ? '#fff' : x.p < 3 ? 'var(--orange)' : 'var(--dot)'}" stroke="${me ? '#1f1735' : '#fff'}" stroke-width="${me ? 3 : 1}"/>`; }).join('');
@@ -359,7 +420,7 @@ const renderRaces = () => {
     + `<li><button data-import><svg viewBox="0 0 64 52" aria-hidden="true"><path d="M32 38V14M22 24l10-10 10 10"/></svg><span><b>${t('importGpx')}</b><span>${t('importSub')}</span></span></button></li>`;
 };
 renderRaces();
-$('races').onclick = e => { const b = e.target.closest('button'); if (!b) return; if ('import' in b.dataset) return $('file').click(); S.preset = b.dataset.p || null; replay = false; build(); fit(); };
+$('races').onclick = e => { const b = e.target.closest('button'); if (!b) return; if ('import' in b.dataset) return $('file').click(); S.preset = b.dataset.p || null; replay = false; sweepNext = true; build(); fit(); Motion.draw(b.querySelector('path'), 900); revealProfile(); };
 /* Importar un GPX: con el botón o soltando el archivo sobre la página. */
 async function importGpx(f) {
   let track, msg = '';
@@ -367,7 +428,7 @@ async function importGpx(f) {
   else try { track = Gpx.parse(await f.text()); } catch (e) { msg = { short: 'gpxShort', long: 'gpxLong' }[e.message] || 'gpxEmpty'; }
   show('route'); if (msg) { note(t(msg)); return $('note').scrollIntoView({ block: 'nearest' }); }
   track.name ||= f.name.replace(/\.\w+$/, '').slice(0, 60);
-  S.track = track; S.preset = 'gpx'; replay = false; renderRaces(); build(); fit(false);
+  S.track = track; S.preset = 'gpx'; replay = false; renderRaces(); sweepNext = true; build(); fit(false); revealProfile();
 }
 $('file').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) importGpx(f); };
 const files = e => e.dataTransfer?.types.includes('Files');
@@ -378,12 +439,14 @@ addEventListener('drop', e => { if (!files(e)) return; e.preventDefault(); docum
 /* ---------- Clima ---------- */
 const QUICK = { ref: Weather.REF, hot: { temp: 30, hum: 60, wind: 0 }, windy: { temp: 12, hum: 60, wind: 35 } };
 const arrow = (from, size) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true" style="transform:rotate(${from + 180}deg)"><path d="M12 21V4M5 11l7-7 7 7" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+let turn = 180; const gusts = WindLayer($('gusts'), () => ({ wind: S.wx.wind, from: S.wx.from, bearing: map?.getBearing() ?? 0 }));
 function syncSky() {
   const w = S.wx, dir = Math.round(w.from / 45) % 8 * 45;
   for (const [k, u] of [['temp', ' °C'], ['hum', ' %'], ['wind', ' km/h']]) { $('w-' + k).value = w[k]; $('o-' + k).textContent = w[k] + u; }
   $('w-from').innerHTML = [0, 45, 90, 135, 180, 225, 270, 315].map(d => `<option value="${d}"${d === dir ? ' selected' : ''}>${t('dir.' + d)}</option>`).join('');
   $('w-aid').innerHTML = Weather.AIDS.map(a => `<option value="${a}"${a === w.aid ? ' selected' : ''}>${t('aid.' + a)}</option>`).join('');
-  $('windy').hidden = !w.wind; $('arrow').innerHTML = arrow(w.from, 28);
+  $('windy').hidden = !w.wind; if (!$('arrow').firstChild) $('arrow').innerHTML = arrow(0, 28);
+  turn += ((w.from + 180 - turn) % 360 + 540) % 360 - 180; $('arrow').firstChild.style.transform = `rotate(${turn}deg)`; gusts.update(); // gira por el lado corto
   document.querySelectorAll('[name=quick]').forEach(i => i.checked = ['temp', 'hum', 'wind'].every(k => QUICK[i.value][k] === w[k]));
   $('sky').hidden = w.temp === Weather.REF.temp && !w.wind;
   $('sky').innerHTML = `${w.temp} °C` + (w.wind ? ` ${arrow(w.from, 18)} <span aria-label="${t('windNow', { d: t('dir.' + dir), n: w.wind })}">${w.wind} km/h</span>` : '');
@@ -409,10 +472,15 @@ function syncRoute() {
   document.querySelectorAll('[data-p]').forEach(b => b.setAttribute('aria-pressed', (b.dataset.p || null) === S.preset));
   for (const k of ['mode', 'kind']) document.querySelector(`[name=${k}][value=${S[k]}]`).checked = true;
 }
+/* La raya naranja se desliza hasta la pestaña abierta. */
+function ink() { const b = document.querySelector('.tabs [aria-selected=true]'); if (b) $('ink').style.transform = `translateX(${b.offsetLeft}px) scaleX(${b.offsetWidth})`; }
+new ResizeObserver(ink).observe($('t-route')); new ResizeObserver(ink).observe(document.querySelector('.tabs'));
 function show(t) {
+  const names = ['route', 'sky', 'field', 'race'], way = Math.sign(names.indexOf(t) - names.indexOf(tab));
   if (t !== tab) document.querySelector('.body').scrollTop = 0;
   tab = t; document.body.dataset.tab = t;
   document.querySelectorAll('[data-tab]').forEach(b => { const on = b.dataset.tab === t; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; $('p-' + b.dataset.tab).hidden = !on; });
+  ink(); if (way) Motion.play($('p-' + t), [{ transform: `translateX(${way * 28}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], 240);
   drawRoute(); refresh(); if (race) paint();
 }
 document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => show(b.dataset.tab));
@@ -432,7 +500,7 @@ $('gpx').onclick = () => {
 
 Site.shareUrl = () => location.href.split(/[?#]/)[0] + '#' + Share.encode(S);
 Site.onchange(what => {
-  if (what === 'theme') { if (map) { ready = false; map.setStyle(RaceMap.style(), { diff: false }); } return; }
+  if (what === 'theme') { gusts.update(); refresh(); if (map) { ready = false; map.setStyle(RaceMap.style(), { diff: false }); } return; }
   renderRaces(); syncRoute(); syncSky(); makeField(); if (race) race.forEach(x => x.r = field[x.i]);
   renderField(); if (map) { credits(); foldCredits(); } drawRoute(); refresh(); if (race) paint();
 });
@@ -467,4 +535,4 @@ $('hits').onclick = e => {
 document.addEventListener('keydown', e => { if (e.key === 'Escape') $('hits').hidden = true; });
 document.addEventListener('pointerdown', e => { if (!e.target.closest('#search')) $('hits').hidden = true; });
 
-{ const again = replay; startMap(); makeField(); renderField(); syncSky(); show('route'); build(); replay = again; }
+{ const again = replay; startMap(); makeField(); renderField(); syncSky(); show('route'); build(); replay = again; revealProfile(); }

@@ -22,6 +22,7 @@ const Site = (() => {
     document.querySelectorAll('[data-setlang]').forEach(b => b.setAttribute('aria-pressed', b.dataset.setlang === lang));
   }
   const change = what => { paint(); translate(); listeners.forEach(f => f(what)); };
+  const fade = f => document.startViewTransition && !Motion.calm ? document.startViewTransition(f) : f(); // funde lo de antes con lo de ahora
   sys.addEventListener('change', () => change('theme'));
 
   const LOGO = '<svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true"><path d="M7 25c0-9 18-5 18-13a6 6 0 0 0-12 0" fill="none" stroke="var(--orange)" stroke-width="5" stroke-linecap="round"/></svg>';
@@ -42,8 +43,8 @@ const Site = (() => {
     $('burger').onclick = () => menu($('burger').getAttribute('aria-expanded') !== 'true');
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('burger').getAttribute('aria-expanded') === 'true') { menu(false); $('burger').focus(); } });
     document.addEventListener('pointerdown', e => { if (!e.target.closest('.bar')) menu(false); });
-    $('theme').onclick = () => { set('runeverywhere:theme', theme() === 'dark' ? 'light' : 'dark'); change('theme'); };
-    document.querySelectorAll('[data-setlang]').forEach(b => b.onclick = () => { lang = b.dataset.setlang; set('runeverywhere:lang', lang); change('lang'); });
+    $('theme').onclick = () => { set('runeverywhere:theme', theme() === 'dark' ? 'light' : 'dark'); fade(() => change('theme')); };
+    document.querySelectorAll('[data-setlang]').forEach(b => b.onclick = () => { lang = b.dataset.setlang; set('runeverywhere:lang', lang); fade(() => change('lang')); });
     $('share').onclick = share;
     document.addEventListener('DOMContentLoaded', translate); translate();
   }
@@ -52,7 +53,7 @@ const Site = (() => {
   async function share() {
     const url = api.shareUrl(), b = document.getElementById('share'), box = document.getElementById('link');
     if (navigator.share && matchMedia('(pointer: coarse)').matches) { try { await navigator.share({ title: document.title, url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
-    try { await navigator.clipboard.writeText(url); b.textContent = t('share.done'); setTimeout(() => b.textContent = t('nav.share'), 2500); }
+    try { await navigator.clipboard.writeText(url); b.textContent = t('share.done'); Motion.play(b, [{ transform: 'translateY(8px)', opacity: 0 }, { transform: 'none', opacity: 1 }], 260); setTimeout(() => b.textContent = t('nav.share'), 2500); }
     catch { box.value = url; box.hidden = false; box.select(); }
   }
   return Object.defineProperties(api, Object.getOwnPropertyDescriptors({ t, num, locale, header, translate, get lang() { return lang; }, get dark() { return theme() === 'dark'; }, onchange: f => listeners.push(f) })); // Object.assign congelaría lang y dark

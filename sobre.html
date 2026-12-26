@@ -7,9 +7,10 @@
 <meta name="description" content="Cómo funciona RunEverywhere: el trazado, el modelo de carrera, las zonas de ritmo y los datos.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M7 25c0-9 18-5 18-13a6 6 0 0 0-12 0' fill='none' stroke='%23e65100' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="site.css?v=bbfbc915af">
-<script src="i18n.js?v=bbfbc915af"></script>
-<script src="site.js?v=bbfbc915af"></script>
+<link rel="stylesheet" href="site.css?v=af5567ef14">
+<script src="i18n.js?v=af5567ef14"></script>
+<script src="motion.js?v=af5567ef14"></script>
+<script src="site.js?v=af5567ef14"></script>
 <style>
 html{scroll-padding-top:88px}
 .doc{display:grid;grid-template-columns:250px minmax(0,720px);gap:72px;padding:56px 0 88px}
@@ -79,11 +80,11 @@ dl{display:grid;grid-template-columns:170px 1fr;gap:12px 20px;margin:20px 0 0;pa
 </article>
 </main>
 <footer class="foot"><span>RunEverywhere</span><span><span data-lang="es">Mapa © OpenStreetMap, OpenMapTiles y OpenFreeMap. Trazados no oficiales.</span><span data-lang="en">Map © OpenStreetMap, OpenMapTiles and OpenFreeMap. Unofficial courses.</span></span><a href="https://github.com/gonfa1999/RunEverywhere"><span data-lang="es">Código en GitHub</span><span data-lang="en">Code on GitHub</span></a></footer>
-<script src="weather.js?v=bbfbc915af"></script>
-<script src="sim.js?v=bbfbc915af"></script>
-<script src="course.js?v=bbfbc915af"></script>
-<script src="racemap.js?v=bbfbc915af"></script>
-<script src="chart.js?v=bbfbc915af"></script>
+<script src="weather.js?v=af5567ef14"></script>
+<script src="sim.js?v=af5567ef14"></script>
+<script src="course.js?v=af5567ef14"></script>
+<script src="racemap.js?v=af5567ef14"></script>
+<script src="chart.js?v=af5567ef14"></script>
 <script>
 StrategyChart.mount(document.getElementById('chart'));
 { const g = [-6, -4, -2, 0, 2, 4, 6], p = g.map(x => 300 * Sim.hillCost(x / 100)), max = Math.max(...p);
@@ -91,6 +92,7 @@ StrategyChart.mount(document.getElementById('chart'));
 { const c = { length: 42195, step: 42195 / 200, grade: Array(200).fill(0) }, me = { pace: 330, strategy: 'even', stamina: 'mid' }, T = [10, 15, 20, 25, 30, 35];
   const avg = temp => { let s = 0; for (let k = 0; k < 10; k++) s += Sim.simulate(c, me, 11 + k * 7919, { ...Weather.REF, temp }).finish / 10; return s; }, p = T.map(avg), max = Math.max(...p);
   document.getElementById('heat').innerHTML = T.map((x, i) => `<div${i ? '' : ' class="zero"'}><span>${x} °C</span><i style="width:${p[i] / max * 100}%"></i><b>${RaceMap.clock(p[i])}</b></div>`).join(''); }
+document.querySelectorAll('.hills').forEach(b => Motion.seen(b, () => Motion.grow(b.querySelectorAll('i'))));
 </script>
 </body>
 </html>

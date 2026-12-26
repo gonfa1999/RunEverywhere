@@ -8,9 +8,10 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.0/dist/maplibre-gl.css" integrity="sha384-uTttxo/aOKbdE5RlD/SPzSDoDmNvGlUYPjONi2MN/b7c9HPSvW07OIuyP7uL6jxK" crossorigin="anonymous">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M7 25c0-9 18-5 18-13a6 6 0 0 0-12 0' fill='none' stroke='%23e65100' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="site.css?v=bbfbc915af">
-<script src="i18n.js?v=bbfbc915af"></script>
-<script src="site.js?v=bbfbc915af"></script>
+<link rel="stylesheet" href="site.css?v=af5567ef14">
+<script src="i18n.js?v=af5567ef14"></script>
+<script src="motion.js?v=af5567ef14"></script>
+<script src="site.js?v=af5567ef14"></script>
 <style>
 html,body{height:100%}
 h2,h3{margin:0;font-size:15px;font-weight:600}
@@ -19,7 +20,8 @@ h2,h3{margin:0;font-size:15px;font-weight:600}
 .tabs{display:flex;gap:20px;padding:0 24px;border-bottom:1px solid var(--rule)}
 .tabs button{min-height:52px;padding:2px 0 0;border:0;border-bottom:3px solid transparent;background:none;color:var(--soft);font-weight:600}
 .tabs button:hover:enabled{color:var(--ink)}.tabs button:disabled{color:var(--off);cursor:not-allowed}
-.tabs [aria-selected=true]{color:var(--ink);border-color:var(--orange)}
+.tabs [aria-selected=true]{color:var(--ink)}
+.tabs{position:relative}#ink{position:absolute;left:0;bottom:0;width:1px;height:3px;background:var(--orange);transform-origin:left;pointer-events:none}
 .body{flex:1;overflow-y:auto}
 .pad{padding:20px 24px}.pad+.pad{border-top:1px solid var(--rule)}
 .races{list-style:none;margin:0;padding:8px 0}
@@ -114,6 +116,12 @@ input[aria-invalid=true]{border-color:var(--bad);background:var(--bad-bg)}
 .effect{display:grid;grid-template-columns:1fr auto;gap:6px 0;margin:0;font-size:14px}.effect dt{color:var(--soft)}.effect dd{margin:0;font-weight:600;text-align:right}.effect .sum{padding-top:8px;border-top:1px solid var(--rule);color:var(--ink);font-weight:600}
 .sky{position:absolute;left:0;top:100%;margin-top:10px;display:flex;gap:8px;align-items:center;padding:6px 12px;border:1px solid var(--edge);border-radius:6px;background:var(--bg);font-size:14px;font-weight:600;pointer-events:none}.sky svg{color:var(--violet)}
 .dropping .mapbox::after{content:"";position:absolute;inset:0;z-index:6;border:4px solid var(--orange);pointer-events:none}
+#gusts{position:absolute;inset:0;z-index:1;width:100%;height:100%;pointer-events:none}
+#count{position:absolute;inset:0;z-index:4;display:grid;place-items:center;color:var(--orange);font-size:clamp(120px,22vw,260px);font-weight:700;line-height:1;letter-spacing:-.05em;-webkit-text-stroke:10px var(--bg);paint-order:stroke fill;pointer-events:none}
+#banner{position:absolute;z-index:4;left:50%;bottom:44px;max-width:calc(100% - 24px);padding:12px 20px;border-radius:6px;background:var(--cta);color:#fff;font-size:17px;font-weight:600;text-align:center;transform:translateX(-50%);pointer-events:none}#banner:empty{display:none}
+.goal{width:0;height:0;pointer-events:none}.goal i{position:absolute;left:-60px;top:-60px;width:120px;height:120px;border:4px solid var(--orange);border-radius:50%}
+#rank li{background:var(--bg)}#rank .up{position:relative;z-index:1}
+@media(prefers-reduced-motion:no-preference){#ink{transition:transform .26s cubic-bezier(.22,.8,.3,1)}.arrow svg{transition:transform .4s cubic-bezier(.22,.8,.3,1)}}
 .check{display:flex;gap:10px;align-items:center;min-height:44px;font-size:14px;cursor:pointer}.check input{width:20px;height:20px;accent-color:var(--cta)}
 :root[data-theme=dark] :is(.maplibregl-ctrl-group,.maplibregl-ctrl-attrib,.maplibregl-ctrl-scale){background:var(--bg);color:var(--ink)}
 :root[data-theme=dark] .maplibregl-ctrl-attrib a{color:var(--ink)}
@@ -129,6 +137,7 @@ input[aria-invalid=true]{border-color:var(--bad);background:var(--bad-bg)}
    <button role="tab" data-tab="sky" id="t-sky" aria-controls="p-sky" data-t="tabSky">Clima</button>
    <button role="tab" data-tab="field" id="t-field" aria-controls="p-field" data-t="tabField">Corredores</button>
    <button role="tab" data-tab="race" id="t-race" aria-controls="p-race" data-t="tabRace">Clasificación</button>
+   <span id="ink" aria-hidden="true"></span>
   </div>
   <div class="body">
    <section id="p-route" role="tabpanel" aria-labelledby="t-route">
@@ -177,6 +186,9 @@ input[aria-invalid=true]{border-color:var(--bad);background:var(--bad-bg)}
  </main>
  <div class="mapbox">
   <div id="map" role="application" data-t-aria-label="mapLabel"></div>
+  <canvas id="gusts" aria-hidden="true"></canvas>
+  <div id="count" aria-hidden="true" hidden></div>
+  <div id="banner" role="status"></div>
   <div class="over">
    <form class="search" id="search" role="search"><input type="search" id="q" data-t-placeholder="search" data-t-aria-label="searchLabel" autocomplete="off"><ul id="hits" hidden></ul></form>
    <div class="seg" role="radiogroup" data-t-aria-label="mapType"><label><input type="radio" name="base" value="map" checked><span data-t="map">Mapa</span></label><label><input type="radio" name="base" value="sat"><span data-t="sat">Satélite</span></label></div>
@@ -194,14 +206,15 @@ input[aria-invalid=true]{border-color:var(--bad);background:var(--bad-bg)}
  </div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.0/dist/maplibre-gl.js" integrity="sha384-5+cfbwT0iiub6VsQAdn6yz16nr6sDiQoHx6tm4O8OVYXHYOxcffFmCJBL0dgdvGp" crossorigin="anonymous"></script>
-<script src="marathons.js?v=bbfbc915af"></script>
-<script src="weather.js?v=bbfbc915af"></script>
-<script src="sim.js?v=bbfbc915af"></script>
-<script src="course.js?v=bbfbc915af"></script>
-<script src="field.js?v=bbfbc915af"></script>
-<script src="gpx.js?v=bbfbc915af"></script>
-<script src="share.js?v=bbfbc915af"></script>
-<script src="racemap.js?v=bbfbc915af"></script>
-<script src="app.js?v=bbfbc915af"></script>
+<script src="marathons.js?v=af5567ef14"></script>
+<script src="weather.js?v=af5567ef14"></script>
+<script src="sim.js?v=af5567ef14"></script>
+<script src="course.js?v=af5567ef14"></script>
+<script src="field.js?v=af5567ef14"></script>
+<script src="gpx.js?v=af5567ef14"></script>
+<script src="share.js?v=af5567ef14"></script>
+<script src="racemap.js?v=af5567ef14"></script>
+<script src="wind.js?v=af5567ef14"></script>
+<script src="app.js?v=af5567ef14"></script>
 </body>
 </html>
