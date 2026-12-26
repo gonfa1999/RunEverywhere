@@ -2,6 +2,8 @@
 
 Traza una carrera en cualquier lugar del mundo y mira cómo la corren hasta 40 participantes simulados, cada uno con su ritmo, su fondo y su estrategia.
 
+Web: https://gonfa1999.github.io/RunEverywhere/
+
 ## Probarla
 
 Es una web estática, sin compilación ni claves:
