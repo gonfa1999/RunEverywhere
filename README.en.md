@@ -27,6 +27,7 @@ Website: https://gonfa1999.github.io/RunEverywhere/
 
 - **Choose the course.** Run one of the five marathons with the most finishers in 2026 (New York, London, Paris, Chicago and Berlin), draw your own on the map or import a GPX file.
 - **Gather the runners.** From 100 to 500, from recreational to elite. Bib 1 is you, and you can change anyone's pace, stamina and strategy.
+- **Take on the best.** Ten real athletes, such as Usain Bolt, Faith Kipyegon and Eliud Kipchoge, run according to their personal bests.
 - **Set the weather.** Temperature, humidity, wind and aid stations, with the effect of each one on your time.
 - **Follow the race.** Live standings, elevation profile, pace zones and speeds of up to 3600×.
 - **Share it.** The link contains the whole race, and whoever opens it sees the same result the first time it is run.
@@ -101,6 +102,7 @@ JavaScript without a framework. The map uses [MapLibre GL JS](https://maplibre.o
 | `weather.js` | Heat, wind and aid stations |
 | `course.js` | Distances, pace zones and course character |
 | `field.js` | Draws the runners from a seed |
+| `stars.js` | Special runners and their personal bests |
 | `gpx.js` | Reads a GPX file and reduces it to a course that fits in a link |
 | `share.js` | Stores a race in a link and validates incoming ones |
 | `marathons.js` | Courses and elevations of the five marathons |
@@ -114,7 +116,7 @@ JavaScript without a framework. The map uses [MapLibre GL JS](https://maplibre.o
 | `racemap.js` | Map layers shared by the home page and the tool |
 | `motion.js`, `wind.js` | Animations and wind streaks. They respect the "reduce motion" setting |
 
-Two kinds of change alter races that have already been shared: changing the draw in `field.js`, and changing the results of `sim.js` or `weather.js`. The reference day (10 °C, 50% humidity, no wind and water every 5 km) must always give the same result as running without weather.
+Two kinds of change alter races that have already been shared: changing the draw in `field.js`, and changing the results of `sim.js`, `weather.js` or `stars.js`. The reference day (10 °C, 50% humidity, no wind and water every 5 km) must always give the same result as running without weather.
 
 ## External services
 
@@ -146,6 +148,10 @@ Times are estimates and should not be used to plan your health or training. The 
 - Heat: the Australian Bureau of Meteorology's simplified WBGT index. The loss of pace is fitted to [Ely et al. (2007)](https://experts.umn.edu/en/publications/impact-of-weather-on-marathon-running-performance/) and [El Helou et al. (2012)](https://pmc.ncbi.nlm.nih.gov/articles/PMC3359364).
 - Wind: [da Silva et al. (2022)](https://pubmed.ncbi.nlm.nih.gov/35834628/), 6.13% more energy for every 1% of body weight pushing against the runner. That half of the wind reaches runner height, and that a push helps half as much as drag costs, are this project's own approximations.
 - Sweat: fitted to the tables for [18 °C](https://pmc.ncbi.nlm.nih.gov/articles/PMC2492017/table/tbl2) and [28 °C](https://pmc.ncbi.nlm.nih.gov/articles/PMC2492017/table/tbl3). The 2% threshold and its link to heat come from [Kenefick](https://www.gssiweb.org/sports-science-exchange/article/sse-152-hydration-and-aerobic-performance-impact-of-environment). The cost of each further 1% and the effect of carbohydrates are this project's own estimates.
+
+### Special runners
+
+Personal bests from their Wikipedia pages, checked in December 2026: [Bolt](https://en.wikipedia.org/wiki/Usain_Bolt), [Rudisha](https://en.wikipedia.org/wiki/David_Rudisha), [Ingebrigtsen](https://en.wikipedia.org/wiki/Jakob_Ingebrigtsen), [Kipyegon](https://en.wikipedia.org/wiki/Faith_Kipyegon), [Cheptegei](https://en.wikipedia.org/wiki/Joshua_Cheptegei), [Bekele](https://en.wikipedia.org/wiki/Kenenisa_Bekele), [Hassan](https://en.wikipedia.org/wiki/Sifan_Hassan), [Radcliffe](https://en.wikipedia.org/wiki/Paula_Radcliffe), [Kipchoge](https://en.wikipedia.org/wiki/Eliud_Kipchoge) and [Sawe](https://en.wikipedia.org/wiki/Sabastian_Sawe). Bolt's 800 m comes from a [2021 training session](https://www.jamaicaobserver.com/2021/07/06/usain-bolt-training-for-800-metre-race). Times outside the range of their personal bests are this project's own estimates. The project has no link to the athletes.
 
 ### Marathons
 

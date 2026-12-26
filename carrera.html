@@ -8,10 +8,10 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.0/dist/maplibre-gl.css" integrity="sha384-uTttxo/aOKbdE5RlD/SPzSDoDmNvGlUYPjONi2MN/b7c9HPSvW07OIuyP7uL6jxK" crossorigin="anonymous">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M7 25c0-9 18-5 18-13a6 6 0 0 0-12 0' fill='none' stroke='%23e65100' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="site.css?v=b682b03466">
-<script src="i18n.js?v=b682b03466"></script>
-<script src="motion.js?v=b682b03466"></script>
-<script src="site.js?v=b682b03466"></script>
+<link rel="stylesheet" href="site.css?v=74069be7d3">
+<script src="i18n.js?v=74069be7d3"></script>
+<script src="motion.js?v=74069be7d3"></script>
+<script src="site.js?v=74069be7d3"></script>
 <style>
 html,body{height:100%}
 h2,h3{margin:0;font-size:15px;font-weight:600}
@@ -122,6 +122,13 @@ input[aria-invalid=true]{border-color:var(--bad);background:var(--bad-bg)}
 .goal{width:0;height:0;pointer-events:none}.goal i{position:absolute;left:-60px;top:-60px;width:120px;height:120px;border:4px solid var(--orange);border-radius:50%}
 #rank li{background:var(--bg)}#rank .up{position:relative;z-index:1}
 @media(prefers-reduced-motion:no-preference){#ink{transition:transform .26s cubic-bezier(.22,.8,.3,1)}.arrow svg{transition:transform .4s cubic-bezier(.22,.8,.3,1)}}
+.stars summary{min-height:44px;line-height:44px;font-weight:600;cursor:pointer}.stars .btn{width:100%}
+.stargrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 8px}
+.stargrid button{min-height:58px;padding:8px 12px;border:1px solid var(--edge);border-radius:6px;background:var(--bg);text-align:left;font-weight:600;line-height:1.3;transition:background-color .16s,border-color .16s}
+.stargrid button:not([aria-pressed=true]):hover{background:var(--lilac-soft)}.stargrid [aria-pressed=true]{background:var(--lilac);border-color:var(--violet)}
+.stargrid small{display:block;color:var(--soft);font-size:13px;font-weight:400}.stargrid [aria-pressed=true] small{color:var(--ink)}
+.isstar b::before{content:"★ ";color:var(--violet)}
+.marks{grid-column:1/3;display:grid;grid-template-columns:1fr auto;gap:4px 12px;margin:0;font-size:14px}.marks dt{color:var(--soft)}.marks dd{margin:0;text-align:right;font-weight:600}
 .check{display:flex;gap:10px;align-items:center;min-height:44px;font-size:14px;cursor:pointer}.check input{width:20px;height:20px;accent-color:var(--cta)}
 :root[data-theme=dark] :is(.maplibregl-ctrl-group,.maplibregl-ctrl-attrib,.maplibregl-ctrl-scale){background:var(--bg);color:var(--ink)}
 :root[data-theme=dark] .maplibregl-ctrl-attrib a{color:var(--ink)}
@@ -173,6 +180,7 @@ input[aria-invalid=true]{border-color:var(--bad);background:var(--bad-bg)}
       <button class="btn" id="gen" data-t="draw">Sortear</button>
      </div>
      <p class="muted" data-t="fieldHelp">Entre 100 y 500. El ritmo es el que cada uno aguanta en 10 km llanos: en una maratón irá más lento. Toca a un corredor para cambiarlo.</p>
+     <details class="stars" id="stars" open><summary><span data-t="stars"></span> <span id="starcount" class="muted"></span></summary><p class="muted" data-t="starsHelp"></p><div class="stargrid" id="stargrid"></div><button class="btn" id="allstars"></button></details>
      <input type="search" id="filter" data-t-placeholder="filter" data-t-aria-label="filter">
     </div>
     <ul class="list" id="runners" style="border-top:1px solid var(--rule)"></ul>
@@ -206,15 +214,16 @@ input[aria-invalid=true]{border-color:var(--bad);background:var(--bad-bg)}
  </div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.0/dist/maplibre-gl.js" integrity="sha384-5+cfbwT0iiub6VsQAdn6yz16nr6sDiQoHx6tm4O8OVYXHYOxcffFmCJBL0dgdvGp" crossorigin="anonymous"></script>
-<script src="marathons.js?v=b682b03466"></script>
-<script src="weather.js?v=b682b03466"></script>
-<script src="sim.js?v=b682b03466"></script>
-<script src="course.js?v=b682b03466"></script>
-<script src="field.js?v=b682b03466"></script>
-<script src="gpx.js?v=b682b03466"></script>
-<script src="share.js?v=b682b03466"></script>
-<script src="racemap.js?v=b682b03466"></script>
-<script src="wind.js?v=b682b03466"></script>
-<script src="app.js?v=b682b03466"></script>
+<script src="marathons.js?v=74069be7d3"></script>
+<script src="weather.js?v=74069be7d3"></script>
+<script src="stars.js?v=74069be7d3"></script>
+<script src="sim.js?v=74069be7d3"></script>
+<script src="course.js?v=74069be7d3"></script>
+<script src="field.js?v=74069be7d3"></script>
+<script src="gpx.js?v=74069be7d3"></script>
+<script src="share.js?v=74069be7d3"></script>
+<script src="racemap.js?v=74069be7d3"></script>
+<script src="wind.js?v=74069be7d3"></script>
+<script src="app.js?v=74069be7d3"></script>
 </body>
 </html>

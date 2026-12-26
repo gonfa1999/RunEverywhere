@@ -1,6 +1,6 @@
 // Modelo de carrera. No toca la página: recibe un recorrido y corredores, y devuelve tiempos.
 (function (root) {
-  const Weather = typeof require === 'function' ? require('./weather.js') : root.Weather;
+  const Weather = typeof require === 'function' ? require('./weather.js') : root.Weather, Stars = typeof require === 'function' ? require('./stars.js') : root.Stars;
   const STRATS = {
     even:   { name: 'Ritmo constante',     mult: () => 1 },
     fast:   { name: 'Sale a tope',         mult: s => s.f < 0.3 ? 1.1 : 1 },
@@ -31,15 +31,17 @@
     const D = course.length, gr = course.grade, n = gr.length, rnd = rng(seed);
     const eq = new Float64Array(n + 1); // distancia llana equivalente que queda desde cada tramo
     const v10 = 1000 / runner.pace, k = STAMINA[runner.stamina].k, cost = i => hillCost(gr[i]) * (air ? air[i] : 1);
-    const v0 = v10 * Math.pow(Math.max(400, D) / 10000, -k), air = wx?.wind && course.head ? course.head.map(h => Weather.windCost(wx, v0, h)) : null;
+    // Velocidad que aguanta en una distancia llana: un atleta especial va por sus marcas; los demás, por su ritmo y su fondo.
+    const star = Stars.get(runner.star), speed = m => star ? m / Stars.time(runner.star, m) : v10 * Math.pow(Math.max(400, m) / 10000, -k);
+    const v0 = speed(D), air = wx?.wind && course.head ? course.head.map(h => Weather.windCost(wx, v0, h)) : null;
     for (let i = n - 1; i >= 0; i--) eq[i] = eq[i + 1] + (D / n) * cost(i);
     const Deq = eq[0];
     const gauss = Math.sqrt(-2 * Math.log(1 - rnd())) * Math.cos(2 * Math.PI * rnd());
-    const day = 1 + 0.012 * Math.max(-2, Math.min(2, gauss)); // forma del día
-    let vs = v10 * Math.pow(Math.max(400, Deq) / 10000, -k) * day;
+    const form = 0.012 * Math.max(-2, Math.min(2, gauss)), day = 1 + (star ? -Math.abs(form) : form); // forma del día; una marca personal es el mejor día posible
+    let vs = speed(Deq) * day;
     if (wx) vs *= 1 - Weather.heatLoss(wx, Deq / vs);
     const T = Deq / vs;
-    const dt = Math.max(1, T / 4000), a = rnd() * 6.28, b = rnd() * 6.28, mult = STRATS[runner.strategy].mult;
+    const dt = Math.max(star ? 0.25 : 1, T / 4000), a = rnd() * 6.28, b = rnd() * 6.28, mult = STRATS[runner.strategy].mult;
     const dist = [0], energy = [1], water = wx ? [0] : null, gap = wx ? wx.aid * 1000 : 0; // water: peso perdido, en %
     let lost = 0, drunk = 0, next = gap || Infinity;
     let d = 0, t = 0, R = 1, finish = 0;

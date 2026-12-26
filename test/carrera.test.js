@@ -98,3 +98,23 @@ test('un GPX vacío, corto o manipulado no pasa', () => {
   for (const bad of [null, 1, {}, { ...g, c: g.c.slice(0, -1) }, { ...g, c: '~~~~' }, { ...g, d: 1 }, { ...g, d: '9e9' }, { ...g, e: ' ' }]) assert.equal(Share.clean({ pts: [], preset: 'gpx', track: bad }).preset, null);
   assert.deepEqual(Share.clean({ pts: [], wx: { temp: 999, hum: 'x', wind: -4, from: 720, aid: 3 } }).wx, { temp: 40, hum: 50, wind: 0, from: 359, aid: 5 });
 });
+const Stars = require('../stars.js');
+test('los atletas especiales rondan sus marcas y no las mejoran', () => {
+  for (const id in Stars.STARS) for (const [d, best] of Stars.STARS[id].marks) {
+    assert.ok(Math.abs(Stars.time(id, d) - best) < 1e-6);
+    if (d < 200) continue;
+    for (let s = 0; s < 12; s++) { const f = Sim.simulate(course(d, () => 0), Stars.runner(id), s * 7919).finish / best; assert.ok(f > 0.995 && f < 1.035, `${id} ${d} ${f}`); }
+  }
+});
+test('su tiempo crece siempre con la distancia, y su ritmo no mejora', () => {
+  for (const id in Stars.STARS) for (let d = 200; d < 1e5; d *= 1.07) { const a = Stars.time(id, d), b = Stars.time(id, d * 1.07); assert.ok(b > a * 1.069, `${id} ${d}`); }
+});
+test('Bolt gana en 200 m y Kipchoge en la maratón', () => {
+  const f = (id, d) => Sim.simulate(course(d, () => 0), Stars.runner(id), 3).finish;
+  assert.ok(f('bolt', 200) < f('kipchoge', 200) && f('bolt', 42195) > f('kipchoge', 42195) * 1.5);
+});
+test('un enlace conserva a los atletas especiales y rechaza a los inventados', () => {
+  const s = Share.clean({ pts: [], preset: 'berlin', edits: { 1: Stars.runner('bolt', 'fast'), 2: { name: 'X', pace: 300, star: 'constructor' }, 3: { star: 'bolt', name: '<b>', pace: 1, strategy: 'x' } } });
+  assert.deepEqual(s.edits[1], Stars.runner('bolt', 'fast')); assert.equal(s.edits[2].star, undefined); assert.deepEqual(s.edits[3], Stars.runner('bolt'));
+  assert.deepEqual(Share.decode(Share.encode(s)), s);
+});

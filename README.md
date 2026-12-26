@@ -27,6 +27,7 @@ Web: https://gonfa1999.github.io/RunEverywhere/
 
 - **Elegir el recorrido.** Corre una de las cinco maratones con más llegados en 2026 (Nueva York, Londres, París, Chicago y Berlín), traza la tuya sobre el mapa o importa un GPX.
 - **Reunir a los corredores.** Entre 100 y 500, de populares a élite. El dorsal 1 eres tú, y puedes cambiar el ritmo, el fondo y la estrategia de cualquiera.
+- **Medirte con los mejores.** Diez atletas reales, como Usain Bolt, Faith Kipyegon o Eliud Kipchoge, corren según sus marcas personales.
 - **Decidir el clima.** Temperatura, humedad, viento y avituallamientos, con el efecto de cada uno sobre tu tiempo.
 - **Seguir la carrera.** Clasificación en directo, perfil de altitud, zonas de ritmo y velocidad de hasta 3600×.
 - **Compartirla.** El enlace contiene la carrera completa, y quien lo abre ve el mismo resultado en la primera salida.
@@ -101,6 +102,7 @@ JavaScript sin framework. El mapa usa [MapLibre GL JS](https://maplibre.org). Lo
 | `weather.js` | Calor, viento y avituallamientos |
 | `course.js` | Distancias, zonas de ritmo y carácter del recorrido |
 | `field.js` | Sorteo de los corredores a partir de una semilla |
+| `stars.js` | Corredores especiales y sus marcas |
 | `gpx.js` | Lee un GPX y lo reduce a un trazado que cabe en un enlace |
 | `share.js` | Guarda una carrera en el enlace y valida la que llega en uno |
 | `marathons.js` | Trazados y altitudes de las cinco maratones |
@@ -114,7 +116,7 @@ JavaScript sin framework. El mapa usa [MapLibre GL JS](https://maplibre.org). Lo
 | `racemap.js` | Capas del mapa que comparten la portada y la herramienta |
 | `motion.js`, `wind.js` | Animaciones y rachas de viento. Respetan «reducir movimiento» |
 
-Dos cambios alteran las carreras ya compartidas: modificar el sorteo de `field.js` y modificar los resultados de `sim.js` o `weather.js`. El día de referencia (10 °C, 50 % de humedad, sin viento y agua cada 5 km) debe dar siempre lo mismo que correr sin clima.
+Dos cambios alteran las carreras ya compartidas: modificar el sorteo de `field.js` y modificar los resultados de `sim.js`, `weather.js` o `stars.js`. El día de referencia (10 °C, 50 % de humedad, sin viento y agua cada 5 km) debe dar siempre lo mismo que correr sin clima.
 
 ## Servicios externos
 
@@ -146,6 +148,10 @@ Los tiempos son estimaciones y no sirven para planificar tu salud ni tu entrenam
 - Calor: índice WBGT simplificado de la oficina meteorológica australiana. La pérdida de ritmo se ajusta a [Ely y otros (2007)](https://experts.umn.edu/en/publications/impact-of-weather-on-marathon-running-performance/) y [El Helou y otros (2012)](https://pmc.ncbi.nlm.nih.gov/articles/PMC3359364).
 - Viento: [da Silva y otros (2022)](https://pubmed.ncbi.nlm.nih.gov/35834628/), un 6,13 % más de gasto por cada 1 % del peso en contra. Que a la altura del corredor llegue la mitad del viento, y que empujar ayude la mitad de lo que frena, son aproximaciones propias.
 - Sudor: ajustado a las tablas para [18 °C](https://pmc.ncbi.nlm.nih.gov/articles/PMC2492017/table/tbl2) y [28 °C](https://pmc.ncbi.nlm.nih.gov/articles/PMC2492017/table/tbl3). El umbral del 2 % y su relación con el calor salen de [Kenefick](https://www.gssiweb.org/sports-science-exchange/article/sse-152-hydration-and-aerobic-performance-impact-of-environment). Lo que frena cada 1 % de más y el efecto de los hidratos son estimaciones propias.
+
+### Corredores especiales
+
+Marcas personales según sus fichas de Wikipedia, consultadas en diciembre de 2026: [Bolt](https://en.wikipedia.org/wiki/Usain_Bolt), [Rudisha](https://en.wikipedia.org/wiki/David_Rudisha), [Ingebrigtsen](https://en.wikipedia.org/wiki/Jakob_Ingebrigtsen), [Kipyegon](https://en.wikipedia.org/wiki/Faith_Kipyegon), [Cheptegei](https://en.wikipedia.org/wiki/Joshua_Cheptegei), [Bekele](https://en.wikipedia.org/wiki/Kenenisa_Bekele), [Hassan](https://en.wikipedia.org/wiki/Sifan_Hassan), [Radcliffe](https://en.wikipedia.org/wiki/Paula_Radcliffe), [Kipchoge](https://en.wikipedia.org/wiki/Eliud_Kipchoge) y [Sawe](https://en.wikipedia.org/wiki/Sabastian_Sawe). Los 800 m de Bolt son de un [entrenamiento de 2021](https://www.jamaicaobserver.com/2021/07/06/usain-bolt-training-for-800-metre-race). Los tiempos fuera del rango de sus marcas son estimaciones propias. El proyecto no tiene relación con los atletas.
 
 ### Maratones
 

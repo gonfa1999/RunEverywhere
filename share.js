@@ -2,13 +2,14 @@
 (function (root) {
   const node = typeof require === 'function';
   const Sim = node ? require('./sim.js') : root.Sim, Field = node ? require('./field.js') : root.Field;
-  const Gpx = node ? require('./gpx.js') : root.Gpx, Weather = node ? require('./weather.js') : root.Weather;
+  const Gpx = node ? require('./gpx.js') : root.Gpx, Weather = node ? require('./weather.js') : root.Weather, Stars = node ? require('./stars.js') : root.Stars;
   const PRESETS = ['nyc', 'london', 'paris', 'chicago', 'berlin'];
   const has = (o, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k);
   const int = (v, lo, hi, def) => Number.isFinite(v) ? Math.max(lo, Math.min(hi, Math.round(v))) : def;
-  const runner = r => ({
+  const strategy = r => has(Sim.STRATS, r.strategy) ? r.strategy : 'even';
+  const runner = r => Stars.get(r.star) ? Stars.runner(r.star, strategy(r)) : ({
     name: String(r.name ?? '').slice(0, 30), pace: int(r.pace, 140, 1200, 330),
-    strategy: has(Sim.STRATS, r.strategy) ? r.strategy : 'even', stamina: has(Sim.STAMINA, r.stamina) ? r.stamina : 'mid',
+    strategy: strategy(r), stamina: has(Sim.STAMINA, r.stamina) ? r.stamina : 'mid',
   });
   // edits: corredores cambiados a mano, por posición. El resto sale del sorteo.
   function clean(o) {
@@ -24,14 +25,14 @@
     };
   }
   function encode(s) {
-    const own = !s.preset, a = [2, own ? s.title : '', s.preset, own ? s.pts : [], s.mode, s.kind, s.laps, s.seed, s.n, s.level, s.draw, Object.entries(s.edits).filter(([i]) => i < s.n).map(([i, r]) => [+i, r.name, r.pace, r.strategy, r.stamina])];
+    const own = !s.preset, a = [2, own ? s.title : '', s.preset, own ? s.pts : [], s.mode, s.kind, s.laps, s.seed, s.n, s.level, s.draw, Object.entries(s.edits).filter(([i]) => i < s.n).map(([i, r]) => r.star ? [+i, 0, 0, r.strategy, 0, r.star] : [+i, r.name, r.pace, r.strategy, r.stamina])];
     // Solo van si hacen falta, para no alargar los demás enlaces.
     const w = s.wx, wx = Weather.isRef(w) ? 0 : [w.temp, w.hum, w.wind, w.from, w.aid], tr = s.preset === 'gpx' ? [s.track.name, s.track.d, s.track.c, s.track.e] : 0;
     if (wx || tr) a.push(wx); if (tr) a.push(tr);
     const j = JSON.stringify(a);
     return 'c-' + btoa(Array.from(new TextEncoder().encode(j), b => String.fromCharCode(b)).join('')).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   }
-  const edited = list => Object.fromEntries(list.slice(0, Field.MAX).map(([i, name, pace, strategy, stamina]) => [i, { name, pace, strategy, stamina }]));
+  const edited = list => Object.fromEntries(list.slice(0, Field.MAX).map(([i, name, pace, strategy, stamina, star]) => [i, { name, pace, strategy, stamina, star }]));
   function decode(h) {
     try {
       if (!h.startsWith('c-')) return null;

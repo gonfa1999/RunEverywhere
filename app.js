@@ -219,14 +219,35 @@ function compose(ele) {
 let open = 0;
 const options = (o, v, g) => Object.keys(o).map(k => `<option value="${k}"${k === v ? ' selected' : ''}>${t(g + '.' + k)}</option>`).join('');
 const makeField = () => field = Field.make(S.n, S.level, S.draw).map((r, i) => { r = S.edits[i] || r; return !i && ['Tú', 'You'].includes(r.name) ? { ...r, name: t('you') } : r; });
-const rowText = r => `<b>${esc(r.name)}</b><small>${t('strat.' + r.strategy)}, ${t('staminaOf', { s: t('stam.' + r.stamina).toLowerCase() })}</small>`;
+/* Marca con décimas si baja del minuto o es de pista: 9,58 · 3:26,73 · 2:01:09 */
+const markTime = s => s >= 3600 || Number.isInteger(s) && s >= 60 ? clock(s) : s < 60 ? Site.num(s, 2) : (s / 60 | 0) + ':' + Site.num(s % 60, 2).padStart(5, '0');
+const markDist = d => d === Stars.HALF ? t('half') : d === Stars.FULL ? t('marathon') : `${d} m`;
+const best = id => { const s = Stars.get(id), m = s.marks.find(x => x[0] === s.tag); return t('starMark', { d: markDist(m[0]), t: markTime(m[1]) }).replace(/^./, c => c.toUpperCase()); };
+const rowText = r => r.star ? `<span class="isstar"><b>${esc(r.name)}</b></span><small>${t('strat.' + r.strategy)}. ${best(r.star)}</small>` : `<b>${esc(r.name)}</b><small>${t('strat.' + r.strategy)}, ${t('staminaOf', { s: t('stam.' + r.stamina).toLowerCase() })}</small>`;
 function renderField() {
   $('n').value = S.n; $('level').innerHTML = options(Field.LEVELS, S.level, 'level');
-  const q = $('filter').value.trim().toLowerCase();
+  renderStars(); const q = $('filter').value.trim().toLowerCase();
   const rows = field.map((r, i) => ({ r, i })).filter(({ r, i }) => !q || r.name.toLowerCase().includes(q) || String(i + 1) === q);
   $('runners').innerHTML = rows.map(({ r, i }) => `<li data-i="${i}"><button aria-expanded="${i === open}"><span class="n">${i + 1}</span><span>${rowText(r)}</span><span class="t">${clock(r.pace)}<small>min/km</small></span></button>${i === open ? form(r, i) : ''}</li>`).join('') || `<li class="pad muted">${t('noRunner')}</li>`;
 }
-const form = (r, i) => `<div class="form"><label class="wide">${t('name')}<input type="text" data-k="name" maxlength="30" value="${esc(r.name)}"></label><label>${t('pace')}<input type="text" data-k="pace" value="${clock(r.pace)}"></label><label>${t('stamina')}<select data-k="stamina">${options(Sim.STAMINA, r.stamina, 'stam')}</select></label><label class="wide">${t('strategy')}<select data-k="strategy">${options(Sim.STRATS, r.strategy, 'strat')}</select></label></div>`;
+const starTime = (r, i) => { if (S.wx.wind) Course.headings(course); return Sim.simulate(course, r, S.seed + i * 7919, S.wx).finish; };
+const starForm = (r, i) => { const s = Stars.get(r.star); return `<div class="form"><dl class="marks">${s.marks.map(([d, x]) => `<dt>${s.est?.includes(d) ? t('starTrain', { d: markDist(d) }) : markDist(d)}</dt><dd>${markTime(x)}</dd>`).join('')}${course ? `<dt>${t('starRace')}</dt><dd>${clock(starTime(r, i))}</dd>` : ''}</dl><label class="wide">${t('strategy')}<select data-k="strategy">${options(Sim.STRATS, r.strategy, 'strat')}</select></label><button class="btn wide" data-drop="${r.star}">${t('starDrop')}</button></div>`; };
+/* Cada atleta ocupa el primer dorsal que no hayas cambiado a mano. Al quitarlo vuelve el corredor del sorteo. */
+const starSlot = id => Object.keys(S.edits).find(i => i < S.n && S.edits[i].star === id);
+function toggleStar(id) {
+  const at = starSlot(id); if (at) { delete S.edits[at]; if (open === +at) open = -1; return; }
+  let i = 1; while (i < S.n && S.edits[i]) i++; if (i < S.n) S.edits[i] = Stars.runner(id);
+}
+function renderStars() {
+  const ids = Object.keys(Stars.STARS), n = ids.filter(starSlot).length;
+  $('starcount').textContent = n ? t('starsIn', { n }) : ''; $('allstars').textContent = t(n === ids.length ? 'starsNone' : 'starsAll');
+  const f = document.activeElement?.dataset?.star;
+  $('stargrid').innerHTML = ids.map(id => `<button data-star="${id}" aria-pressed="${!!starSlot(id)}">${esc(Stars.get(id).name)}<small>${best(id)}</small></button>`).join('');
+  if (f) $('stargrid').querySelector(`[data-star="${f}"]`).focus({ preventScroll: true });
+}
+$('stargrid').onclick = e => { const b = e.target.closest('button'); if (b) { toggleStar(b.dataset.star); redraw(); } };
+$('allstars').onclick = () => { const ids = Object.keys(Stars.STARS), out = ids.filter(id => !starSlot(id)); (out.length ? out : ids).forEach(toggleStar); redraw(); };
+const form = (r, i) => r.star ? starForm(r, i) : `<div class="form"><label class="wide">${t('name')}<input type="text" data-k="name" maxlength="30" value="${esc(r.name)}"></label><label>${t('pace')}<input type="text" data-k="pace" value="${clock(r.pace)}"></label><label>${t('stamina')}<select data-k="stamina">${options(Sim.STAMINA, r.stamina, 'stam')}</select></label><label class="wide">${t('strategy')}<select data-k="strategy">${options(Sim.STRATS, r.strategy, 'strat')}</select></label></div>`;
 function dirty() { replay = false; race = null; stop(); save(); refresh(); }
 $('runners').addEventListener('input', e => {
   const k = e.target.dataset.k; if (!k) return; const li = e.target.closest('li'), i = +li.dataset.i, r = { ...field[i] };
@@ -237,13 +258,14 @@ $('runners').addEventListener('input', e => {
 });
 $('runners').addEventListener('change', e => { if (e.target.dataset.k === 'pace') { e.target.value = clock(field[e.target.closest('li').dataset.i].pace); e.target.setAttribute('aria-invalid', false); } });
 $('runners').addEventListener('click', e => {
+  const drop = e.target.closest('[data-drop]'); if (drop) { toggleStar(drop.dataset.drop); return redraw(); }
   const b = e.target.closest('li>button'); if (!b) return; const i = +b.parentNode.dataset.i;
   open = open === i ? -1 : i; renderField(); const f = $('runners').querySelector('.form'); if (f) Motion.play(f, [{ height: 0, paddingBlock: 0, opacity: 0, overflow: 'hidden' }, { height: f.offsetHeight + 'px', opacity: 1, overflow: 'hidden' }], 240); $('runners').querySelector(`[data-i="${i}"]>button`).focus({ preventScroll: true });
 });
 $('filter').oninput = renderField;
 const redraw = () => { makeField(); renderField(); dirty(); };
 $('n').onchange = e => { S.n = Math.max(Field.MIN, Math.min(Field.MAX, e.target.value | 0)); redraw(); };
-const reroll = () => { S.draw = Math.random() * 2 ** 31 | 0; S.edits = S.edits[0] ? { 0: S.edits[0] } : {}; redraw(); };
+const reroll = () => { S.draw = Math.random() * 2 ** 31 | 0; S.edits = Object.fromEntries(Object.entries(S.edits).filter(([i, r]) => i === '0' || r.star)); redraw(); }; // tú y los especiales os quedáis
 $('level').onchange = e => { S.level = e.target.value; reroll(); };
 $('gen').onclick = reroll;
 
@@ -325,7 +347,7 @@ function rank(st) {
     const back = Math.max(0, x.d - 100), dt = Sim.timeAt(x.res, x.d) - Sim.timeAt(x.res, back);
     const pace = x.done ? x.res.finish / course.length * 1000 : x.d > 100 ? dt / (x.d - back) * 1000 : 0;
     const gap = p ? (x.done ? x.res.finish : T) - Sim.timeAt(lead.res, x.d) : 0;
-    return `<li${p < 3 ? ' class="top"' : ''}><button data-i="${x.i}" aria-pressed="${x.i === follow}"><span class="n">${p + 1}</span><span><b>${esc(x.r.name)}</b><small>${t('strat.' + x.r.strategy)}</small></span><span class="t">${x.done ? clock(x.res.finish) : p ? '+' + clock(gap) : km(x.d)}<small>${pace ? clock(pace) + ' min/km' : t('atStart')}</small></span></button></li>`;
+    return `<li${p < 3 ? ' class="top"' : ''}><button data-i="${x.i}" aria-pressed="${x.i === follow}"><span class="n">${p + 1}</span><span${x.r.star ? ' class="isstar"' : ''}><b>${esc(x.r.name)}</b><small>${t('strat.' + x.r.strategy)}</small></span><span class="t">${x.done ? clock(x.res.finish) : p ? '+' + clock(gap) : km(x.d)}<small>${pace ? clock(pace) + ' min/km' : t('atStart')}</small></span></button></li>`;
   }).join('');
   overtakes(st); if (active != null) $('rank').querySelector(`[data-i="${active}"]`)?.focus({ preventScroll: true });
   splits(me);
@@ -387,7 +409,7 @@ function profile() {
 const revealProfile = () => Motion.play($('prof'), [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], 1100, { easing: 'ease-in-out' });
 function dots(st) {
   const g = $('dots'); if (!g) return;
-  g.innerHTML = st.map((x, p) => ({ ...x, p })).reverse().sort((a, b) => (a.i === follow) - (b.i === follow)).map(x => { const me = x.i === follow, f = Math.min(course.prof.length - 1, x.d / course.step), i = f | 0, e = course.prof[i] + ((course.prof[i + 1] ?? course.prof[i]) - course.prof[i]) * (f - i); return `<circle cx="${X(x.d).toFixed(1)}" cy="${Y(e).toFixed(1)}" r="${me ? 6 : x.p < 3 ? 5 : 3}" style="fill:${me ? '#fff' : x.p < 3 ? 'var(--orange)' : 'var(--dot)'}" stroke="${me ? '#1f1735' : '#fff'}" stroke-width="${me ? 3 : 1}"/>`; }).join('');
+  g.innerHTML = st.map((x, p) => ({ ...x, p })).reverse().sort((a, b) => (a.i === follow) - (b.i === follow)).map(x => { const me = x.i === follow, f = Math.min(course.prof.length - 1, x.d / course.step), i = f | 0, e = course.prof[i] + ((course.prof[i + 1] ?? course.prof[i]) - course.prof[i]) * (f - i); return `<circle cx="${X(x.d).toFixed(1)}" cy="${Y(e).toFixed(1)}" r="${me ? 6 : x.p < 3 ? 5 : x.r.star ? 4.5 : 3}" style="fill:${me ? '#fff' : x.p < 3 ? 'var(--orange)' : x.r.star ? 'var(--violet)' : 'var(--dot)'}" stroke="${me ? '#1f1735' : '#fff'}" stroke-width="${me ? 3 : 1}"/>`; }).join('');
 }
 const sizer = new ResizeObserver(profile); sizer.observe($('prof'));
 
@@ -399,7 +421,7 @@ function refresh(why = '') {
   if (course) { $('f-dist').innerHTML = `${t('distance')} <b>${km(course.length)}</b>`; $('f-up').innerHTML = `${t('ascent')} <b>${course.hasEle ? Site.num(Math.round(course.up)) + ' m' : t('noData')}</b>`; }
   $('go').disabled = !course; $('go').textContent = t(race ? 'repeat' : 'nav.go');
   $('undo').disabled = !past.length; $('clear').disabled = !S.pts.length; $('gpx').disabled = !course; $('t-race').disabled = !race; $('play').hidden = !race;
-  if (tab === 'race' && !race) show('route'); profile(); character(); effect();
+  if (tab === 'race' && !race) show('route'); if (field[open]?.star && document.activeElement?.dataset?.k == null) renderField(); profile(); character(); effect();
 }
 function character() {
   const ok = !!course?.hasEle; $('char').hidden = $('zonebox').hidden = !ok; if (!ok) return;
