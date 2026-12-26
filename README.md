@@ -1,5 +1,7 @@
 # RunEverywhere
 
+Español | [English](README.en.md)
+
 Diseña una carrera a pie en cualquier lugar del mundo y mira cómo la corren cientos de participantes simulados, cada uno con su ritmo, su fondo y su estrategia.
 
 Web: https://gonfa1999.github.io/RunEverywhere/
@@ -19,6 +21,7 @@ Web: https://gonfa1999.github.io/RunEverywhere/
 - [Privacidad](#privacidad)
 - [Límites](#límites)
 - [Fuentes y créditos](#fuentes-y-créditos)
+- [Licencia](#licencia)
 
 ## Qué puedes hacer
 
@@ -155,3 +158,7 @@ Los trazados siguen las calles de los recorridos, pero no son oficiales. La dist
 ### Mapas
 
 Mapa y capturas: © [OpenMapTiles](https://openmaptiles.org) y colaboradores de [OpenStreetMap](https://www.openstreetmap.org/copyright), servido por OpenFreeMap. Imágenes de satélite de Esri, Maxar, Earthstar Geographics y la comunidad de usuarios SIG.
+
+## Licencia
+
+El código se publica con la [licencia MIT](LICENSE). No cubre los trazados de `marathons.js`, que salen de OpenStreetMap y siguen bajo la [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/), ni los servicios externos, que tienen sus propias condiciones.
