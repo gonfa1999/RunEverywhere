@@ -1,6 +1,6 @@
 # RunEverywhere
 
-Traza una carrera en cualquier lugar del mundo y mira cómo la corren hasta 40 participantes simulados, cada uno con su ritmo, su fondo y su estrategia.
+Traza una carrera en cualquier lugar del mundo y mira cómo la corren entre 100 y 500 corredores simulados, cada uno con su ritmo, su fondo y su estrategia. Incluye las cinco maratones con más llegados en 2026: Nueva York, Londres, París, Chicago y Berlín.
 
 ## Probarla
 
@@ -15,6 +15,8 @@ node --test                   # pruebas del modelo de carrera y de los enlaces
 
 - `index.html`: página y estilos.
 - `app.js`: mapa, recorrido, participantes y animación.
+- `marathons.js`: trazados y altitudes de las cinco maratones.
+- `field.js`: sorteo del pelotón a partir de una semilla.
 - `sim.js`: modelo de carrera (cansancio, cuestas y estrategias), sin dependencias de la página.
 - `share.js`: guarda una carrera en el enlace y valida la que llega en uno.
 
@@ -23,8 +25,17 @@ node --test                   # pruebas del modelo de carrera y de los enlaces
 | Para qué | Servicio | Límites |
 | --- | --- | --- |
 | Mapa | [OpenFreeMap](https://openfreemap.org) | Sin clave |
+| Satélite | [Esri World Imagery](https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9) | Uso no comercial, con cuenta gratuita de desarrollador de ArcGIS |
 | Rutas a pie | [FOSSGIS/OSRM](https://routing.openstreetmap.de/about.html) | 1 petición por segundo, sin uso intensivo |
 | Altitud | [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) | Sin clave |
 | Buscador | [Photon](https://photon.komoot.io), con [Open-Meteo](https://open-meteo.com) de reserva | Uso razonable; Open-Meteo, no comercial |
 
 Son servicios gratuitos pensados para poco tráfico. Si la web crece, habrá que contratar o alojar las rutas y el buscador.
+
+## Datos de las maratones
+
+Los trazados siguen las calles de los recorridos, pero no son oficiales. La distancia se ajusta a 42,195 km.
+
+- Nueva York, Londres, Chicago y Berlín: [marathon-majors](https://github.com/jojomango/marathon-majors), sobre datos de © colaboradores de [OpenStreetMap](https://www.openstreetmap.org/copyright), licencia ODbL 1.0. Altitudes de USGS 3DEP y Copernicus EU-DEM (© Unión Europea).
+- París: calculado con las rutas a pie de OpenStreetMap, con la misma licencia. Altitudes de Terrain Tiles.
+- Llegados en 2026: [Marathon Handbook](https://marathonhandbook.com/2026-running-year-in-review/) y, para París, [marathons.com](https://www.marathons.com/fr/divers/marathon-de-paris-2026-notre-recit-au-coeur-du-peloton-avec-57-464-finishers_6jo1).

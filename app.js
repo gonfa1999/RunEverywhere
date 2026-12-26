@@ -2,22 +2,22 @@
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
-const COLORS = ['#e4002b', '#0091da', '#ff8200', '#00a651', '#8e3bbd', '#f2b600', '#e5399a', '#00a9a5', '#8a5a2b', '#5b6bff'];
-const NAMES = 'Lucía Mateo Carmen Hugo Aitana Leo Marta Nil Irene Pablo Noa Adrián Vera Iker Alba Bruno Sara Omar Elena Marcos Julia Diego Ainhoa Samuel Clara Joel Nora Raúl Inés Dani Olga Víctor Laia Rubén Paula Yago Celia Álex Rocío Unai'.split(' ');
-const LEVELS = { mix: [210, 420], pop: [300, 450], club: [225, 300], elite: [165, 200] };
-const RETIRO = [[-3.6878, 40.4199], [-3.6796, 40.4213], [-3.6785, 40.4172], [-3.67685, 40.41236], [-3.6885, 40.4098], [-3.6887, 40.4144]];
-const KEY = 'runeverywhere:v1';
+const KEY = 'runeverywhere:v2';
+const ORANGE = '#e65100', VIOLET = '#8f73e0';
 const SPEEDS = [1, 10, 30, 60, 120, 300, 600, 1200, 3600];
 
 /* ---------- Estado ---------- */
-let S = { title: 'Vuelta a El Retiro', pts: RETIRO, mode: 'foot', kind: 'loop', laps: 2, runners: [], seed: 1 };
-let past = [], base = null, course = null, race = null, tab = 'route', follow = null;
+// preset: una maratón de marathons.js, o null para el recorrido propio (pts).
+let S = Share.clean({ title: 'Mi carrera', preset: 'nyc', pts: [], draw: 1 });
+let past = [], base = null, course = null, race = null, tab = 'route', follow = null, field = [];
 /* Una carrera abierta desde un enlace vive en la dirección, para no pisar la que tenías guardada. */
 const linked = Share.decode(location.hash.slice(1));
 let replay = !!linked; // la primera salida de una carrera compartida repite el mismo resultado
 if (linked) S = linked;
 else try { S = Share.clean(JSON.parse(localStorage.getItem(KEY))) || S; } catch { /* sin datos guardados */ }
 const save = () => { try { linked ? history.replaceState(null, '', '#' + Share.encode(S)) : localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* almacenamiento no disponible */ } };
+const preset = () => MARATHONS.find(m => m.id === S.preset);
+const raceName = () => preset()?.name || S.title.trim() || 'Mi carrera';
 addEventListener('hashchange', () => location.reload());
 
 /* ---------- Formato ---------- */
@@ -42,25 +42,39 @@ function along(co, cum, d) {
 }
 
 /* ---------- Mapa ---------- */
-let map = null, ready = false, wpMarks = [], runMarks = [];
+let map = null, ready = false, wpMarks = [];
 function startMap() {
   if (!window.maplibregl) { $('map').innerHTML = '<p style="padding:90px 20px">No se ha podido cargar el mapa. Comprueba la conexión y recarga la página.</p>'; return; }
-  map = new maplibregl.Map({ container: 'map', style: 'https://tiles.openfreemap.org/styles/bright', center: S.pts[0] || [-3.7, 40.42], zoom: S.pts.length ? 13.5 : 2, attributionControl: false });
-  map.addControl(new maplibregl.AttributionControl({ compact: true, customAttribution: 'Rutas: <a href="https://routing.openstreetmap.de/about.html">FOSSGIS/OSRM</a>, <a href="https://www.openstreetmap.org/fixthemap">corregir el mapa</a>. Altitud: <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Terrain Tiles</a>. Búsqueda: <a href="https://photon.komoot.io">Photon</a> y <a href="https://open-meteo.com">Open-Meteo</a>' }));
+  map = new maplibregl.Map({ container: 'map', style: 'https://tiles.openfreemap.org/styles/positron', center: preset()?.coords[0] || S.pts[0] || [-3.7, 40.42], zoom: preset() ? 10 : S.pts.length ? 13.5 : 4, attributionControl: false });
+  map.addControl(new maplibregl.AttributionControl({ compact: true, customAttribution: 'Rutas: <a href="https://routing.openstreetmap.de/about.html">FOSSGIS/OSRM</a>, <a href="https://www.openstreetmap.org/fixthemap">corregir el mapa</a>. Maratones: <a href="https://github.com/jojomango/marathon-majors">marathon-majors</a>. Altitud: <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Terrain Tiles</a>. <span id="satcredit" hidden>Imágenes: Esri, Maxar, Earthstar Geographics y comunidad SIG. </span>Búsqueda: <a href="https://photon.komoot.io">Photon</a> y <a href="https://open-meteo.com">Open-Meteo</a>' }));
   map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
   map.addControl(new maplibregl.ScaleControl(), 'bottom-left');
   map.on('load', () => {
     map.addSource('route', { type: 'geojson', data: line([]) });
     const layout = { 'line-join': 'round', 'line-cap': 'round' };
-    map.addLayer({ id: 'route-case', type: 'line', source: 'route', layout, paint: { 'line-color': '#fff', 'line-width': 10 } });
-    map.addLayer({ id: 'route', type: 'line', source: 'route', layout, paint: { 'line-color': '#0a4bff', 'line-width': 5 } });
-    map.addSource('kms', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
-    map.addLayer({ id: 'kms', type: 'symbol', source: 'kms', layout: { 'text-field': ['get', 'k'], 'text-font': ['Noto Sans Bold'], 'text-size': 13, 'text-variable-anchor': ['left', 'right', 'top', 'bottom'], 'text-radial-offset': 0.8 }, paint: { 'text-color': '#0a4bff', 'text-halo-color': '#fff', 'text-halo-width': 2.5 } });
+    // El satélite va bajo las etiquetas del mapa, para que los nombres sigan a la vista.
+    const labels = map.getStyle().layers.find(l => l.type === 'symbol')?.id;
+    map.addSource('sat', { type: 'raster', tileSize: 256, maxzoom: 19, tiles: ['https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'] });
+    map.addLayer({ id: 'sat', type: 'raster', source: 'sat', layout: { visibility: 'none' } }, labels);
+    map.addLayer({ id: 'route-case', type: 'line', source: 'route', layout, paint: { 'line-color': '#fff', 'line-width': 7 } });
+    map.addLayer({ id: 'route', type: 'line', source: 'route', layout, paint: { 'line-color': ORANGE, 'line-width': 3.5 } });
+    const none = { type: 'FeatureCollection', features: [] }, halo = { 'text-color': '#1f1735', 'text-halo-color': '#fff', 'text-halo-width': 2 };
+    map.addSource('kms', { type: 'geojson', data: none });
+    map.addLayer({ id: 'kms', type: 'symbol', source: 'kms', layout: { 'text-field': ['get', 'k'], 'text-font': ['Noto Sans Bold'], 'text-size': 12, 'text-variable-anchor': ['left', 'right', 'top', 'bottom'], 'text-radial-offset': 0.8 }, paint: halo });
+    // kind: 0 pelotón, 1 podio, 2 corredor seguido
+    map.addSource('field', { type: 'geojson', data: none });
+    const by = (a, b, c) => ['match', ['get', 'kind'], 1, b, 2, c, a];
+    map.addLayer({ id: 'field', type: 'circle', source: 'field', layout: { 'circle-sort-key': ['get', 'z'] }, paint: { 'circle-radius': by(5, 10, 9), 'circle-color': by(VIOLET, ORANGE, '#fff'), 'circle-stroke-color': by('#fff', '#fff', '#1f1735'), 'circle-stroke-width': by(1.5, 2, 4) } });
+    map.addLayer({ id: 'podium', type: 'symbol', source: 'field', filter: ['==', ['get', 'kind'], 1], layout: { 'text-field': ['get', 'label'], 'text-font': ['Noto Sans Bold'], 'text-size': 12, 'text-allow-overlap': true, 'text-ignore-placement': true, 'symbol-sort-key': ['get', 'z'] }, paint: { 'text-color': '#fff' } });
+    map.addLayer({ id: 'followed', type: 'symbol', source: 'field', filter: ['==', ['get', 'kind'], 2], layout: { 'text-field': ['get', 'label'], 'text-font': ['Noto Sans Bold'], 'text-size': 14, 'text-anchor': 'bottom', 'text-offset': [0, -1], 'text-allow-overlap': true }, paint: halo });
+    map.on('click', 'field', e => { if (race) pick(e.features[0].properties.i); });
+    for (const ev of ['mouseenter', 'mouseleave']) map.on(ev, 'field', () => map.getCanvas().style.cursor = ev === 'mouseenter' ? 'pointer' : '');
+    setBase();
     ready = true; drawRoute(); fit(false);
     setTimeout(() => document.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show'), 5000); // queda plegado tras el botón «i»
   });
   map.on('click', e => {
-    if (tab !== 'route') return;
+    if (tab !== 'route' || S.preset) return;
     const p = [e.lngLat.wrap().lng, e.lngLat.lat].map(v => +v.toFixed(6)), at = base ? legNear(e.point) : -1;
     if (S.pts.length >= 50) return note('El máximo son 50 puntos.');
     edit(() => at >= 0 ? S.pts.splice(at + 1, 0, p) : S.pts.push(p));
@@ -83,12 +97,12 @@ function legNear(pt) { // tramo entre puntos sobre el que se ha pulsado, o -1
 function drawRoute() {
   if (!ready) return;
   map.getSource('route').setData(line(base ? base.coords : []));
-  const D = base ? base.cum.at(-1) : 0, gap = [1, 5, 10, 50, 100, 500, 1000].find(g => D / 1000 / g <= 45) || 5000, marks = [];
+  const D = base ? base.cum.at(-1) : 0, gap = [1, 5, 10, 50, 100, 500, 1000].find(g => D / 1000 / g <= 16) || 5000, marks = [];
   for (let k = gap; k * 1000 < D; k += gap) marks.push({ type: 'Feature', properties: { k: k.toLocaleString('es-ES') + ' km' }, geometry: { type: 'Point', coordinates: along(base.coords, base.cum, k * 1000) } });
   map.getSource('kms').setData({ type: 'FeatureCollection', features: marks });
   wpMarks.forEach(m => m.remove()); wpMarks = [];
-  $('map').classList.toggle('draw', tab === 'route');
-  if (tab !== 'route') return;
+  $('map').classList.toggle('draw', tab === 'route' && !S.preset);
+  if (tab !== 'route' || S.preset) return;
   S.pts.forEach((p, i) => {
     const el = document.createElement('button');
     el.className = 'wp' + (i ? '' : ' start'); el.textContent = i + 1; el.type = 'button'; el.setAttribute('aria-label', `Quitar el punto ${i + 1}`);
@@ -100,10 +114,17 @@ function drawRoute() {
     wpMarks.push(m);
   });
 }
+function setBase() {
+  const sat = document.querySelector('[name=base]:checked').value === 'sat'; if (!ready && !map?.getLayer('sat')) return;
+  map.setLayoutProperty('sat', 'visibility', sat ? 'visible' : 'none'); map.setPaintProperty('route-case', 'line-width', sat ? 9 : 7);
+  const c = $('satcredit'); if (c) c.hidden = !sat;
+}
+document.querySelectorAll('[name=base]').forEach(i => i.onchange = setBase);
 function fit(anim = !calm) {
   const c = base ? base.coords : S.pts; if (!map || c.length < 2) return;
+  map.resize();
   const b = new maplibregl.LngLatBounds(); c.forEach(p => b.extend(p));
-  map.fitBounds(b, { padding: { top: 80, bottom: 50, left: 50, right: 50 }, animate: anim, maxZoom: 16 });
+  map.fitBounds(b, { padding: { top: innerWidth > 1000 ? 84 : 120, bottom: 40, left: 40, right: 60 }, animate: anim, maxZoom: 16 });
 }
 
 /* ---------- Recorrido ---------- */
@@ -126,6 +147,11 @@ async function footRoute(pts, id) {
 }
 async function build() {
   const id = ++job; race = null; stop(); base = course = null; save(); note(''); syncRoute();
+  const m = preset();
+  if (m) { // trazado guardado: se ajusta a la distancia oficial, porque sigue el eje de las calles
+    const cum = cumulate(m.coords), f = 42195 / cum.at(-1);
+    base = { coords: m.coords, cum: cum.map(d => d * f), legs: [] }; drawRoute(); compose(m.ele); return refresh();
+  }
   const pts = S.kind === 'loop' && S.pts.length > 1 ? [...S.pts, S.pts[0]] : S.pts;
   if (pts.length < 2) { drawRoute(); return refresh(); }
   const straight = { coords: pts, legs: pts.slice(1).map((p, i) => hav(pts[i], p)) };
@@ -184,62 +210,61 @@ async function elevation(b) {
 }
 /* Repite el trazado según vueltas o ida y vuelta y deja el perfil completo. */
 function compose(ele) {
-  let co = base.coords, e = ele || [0, 0]; const reps = S.kind === 'loop' ? S.laps : 1, D0 = base.cum.at(-1);
+  let co = base.coords, e = ele || [0, 0]; const kind = S.preset ? 'one' : S.kind, reps = kind === 'loop' ? S.laps : 1, D0 = base.cum.at(-1);
   let full = co, prof = e;
-  if (S.kind === 'back') { full = [...co, ...co.slice(0, -1).reverse()]; prof = [...e, ...e.slice(0, -1).reverse()]; }
+  if (kind === 'back') { full = [...co, ...co.slice(0, -1).reverse()]; prof = [...e, ...e.slice(0, -1).reverse()]; }
   for (let i = 1; i < reps; i++) { full = full.concat(co.slice(1)); prof = prof.concat(e.slice(1)); }
-  const cum = cumulate(full), length = cum.at(-1), n = prof.length - 1, step = length / n;
+  const cum = S.preset ? base.cum : cumulate(full), length = cum.at(-1), n = prof.length - 1, step = length / n;
   const grade = Array.from({ length: n }, (_, i) => (prof[i + 1] - prof[i]) / step);
   let up = 0, ref = prof[0]; // solo cuentan subidas de más de 2 m seguidos
   for (const v of prof) { if (v > ref + 2) { up += v - ref; ref = v; } else if (v < ref) ref = v; }
   course = { coords: full, cum, length, step, grade, prof, up, hasEle: !!ele, lap: D0, reps };
 }
 
-/* ---------- Participantes ---------- */
-function draw(i, level) {
-  const [a, b] = LEVELS[level], st = Object.keys(Sim.STRATS), sm = ['low', 'mid', 'mid', 'high'], r = Math.random;
-  const pace = Math.round((a + (b - a) * (r() + r()) / 2) / 5) * 5;
-  let s = st[r() * st.length | 0]; if (s === 'walk' && pace < 330) s = 'even';
-  return { name: i ? NAMES[(i - 1) % NAMES.length] : 'Tú', pace, strategy: s, stamina: sm[r() * 4 | 0] };
-}
-function setCount(n) { while (S.runners.length > n) S.runners.pop(); while (S.runners.length < n) S.runners.push(draw(S.runners.length, $('level').value)); renderField(); }
-const color = i => COLORS[i % COLORS.length];
-const bib = i => `<span class="bib" style="--c:${color(i)}">${i + 1}</span>`;
-const options = (o, v) => Object.entries(o).map(([k, x]) => `<option value="${k}"${k === v ? ' selected' : ''}>${x.name}</option>`).join('');
+/* ---------- Corredores ---------- */
+let open = 0;
+const options = (o, v) => Object.entries(o).map(([k, x]) => `<option value="${k}"${k === v ? ' selected' : ''}>${x.name || x}</option>`).join('');
+const makeField = () => field = Field.make(S.n, S.level, S.draw).map((r, i) => S.edits[i] || r);
+const rowText = r => `<b>${esc(r.name)}</b><small>${Sim.STRATS[r.strategy].name}, fondo ${Sim.STAMINA[r.stamina].name.toLowerCase()}</small>`;
 function renderField() {
-  $('n').value = S.runners.length;
-  $('runners').innerHTML = S.runners.map((r, i) => `<div class="runner" data-i="${i}">
-   <div class="top">${bib(i)}<input type="text" data-k="name" aria-label="Nombre del dorsal ${i + 1}" maxlength="24" value="${esc(r.name)}"><button class="x" aria-label="Quitar a ${esc(r.name)}"${S.runners.length < 2 ? ' hidden' : ''}>×</button></div>
-   <div class="opts"><label>Min/km<input type="text" data-k="pace" inputmode="text" value="${clock(r.pace)}"></label><label>Estrategia<select data-k="strategy">${options(Sim.STRATS, r.strategy)}</select></label><label>Fondo<select data-k="stamina">${options(Sim.STAMINA, r.stamina)}</select></label></div></div>`).join('');
-  dirty();
+  $('n').value = S.n; $('level').innerHTML = options(Field.LEVELS, S.level);
+  const q = $('filter').value.trim().toLowerCase();
+  const rows = field.map((r, i) => ({ r, i })).filter(({ r, i }) => !q || r.name.toLowerCase().includes(q) || String(i + 1) === q);
+  $('runners').innerHTML = rows.map(({ r, i }) => `<li data-i="${i}"><button aria-expanded="${i === open}"><span class="n">${i + 1}</span><span>${rowText(r)}</span><span class="t">${clock(r.pace)}<small>min/km</small></span></button>${i === open ? form(r, i) : ''}</li>`).join('') || '<li class="pad muted">Ningún corredor coincide con la búsqueda.</li>';
 }
+const form = (r, i) => `<div class="form"><label class="wide">Nombre<input type="text" data-k="name" maxlength="30" value="${esc(r.name)}"></label><label>Ritmo<input type="text" data-k="pace" value="${clock(r.pace)}"></label><label>Fondo<select data-k="stamina">${options(Sim.STAMINA, r.stamina)}</select></label><label class="wide">Estrategia<select data-k="strategy">${options(Sim.STRATS, r.strategy)}</select></label></div>`;
 function dirty() { replay = false; race = null; stop(); save(); refresh(); }
 $('runners').addEventListener('input', e => {
-  const k = e.target.dataset.k, r = S.runners[e.target.closest('.runner').dataset.i]; if (!k) return;
+  const k = e.target.dataset.k; if (!k) return; const li = e.target.closest('li'), i = +li.dataset.i, r = { ...field[i] };
   if (k === 'pace') { const v = parsePace(e.target.value); e.target.setAttribute('aria-invalid', !v); if (!v) return; r.pace = v; } else r[k] = e.target.value;
+  field[i] = S.edits[i] = r;
+  const b = li.querySelector('button').children; b[1].innerHTML = rowText(r); b[2].firstChild.textContent = clock(r.pace);
   dirty();
 });
-$('runners').addEventListener('change', e => { if (e.target.dataset.k === 'pace') { e.target.value = clock(S.runners[e.target.closest('.runner').dataset.i].pace); e.target.setAttribute('aria-invalid', false); } });
-$('runners').addEventListener('click', e => { if (e.target.className === 'x') { S.runners.splice(e.target.closest('.runner').dataset.i, 1); renderField(); } });
-$('n').onchange = e => setCount(Math.max(1, Math.min(40, e.target.value | 0)));
-$('gen').onclick = () => { S.runners = S.runners.map((r, i) => i ? draw(i, $('level').value) : r); renderField(); };
+$('runners').addEventListener('change', e => { if (e.target.dataset.k === 'pace') { e.target.value = clock(field[e.target.closest('li').dataset.i].pace); e.target.setAttribute('aria-invalid', false); } });
+$('runners').addEventListener('click', e => {
+  const b = e.target.closest('li>button'); if (!b) return; const i = +b.parentNode.dataset.i;
+  open = open === i ? -1 : i; renderField(); $('runners').querySelector(`[data-i="${i}"]>button`).focus({ preventScroll: true });
+});
+$('filter').oninput = renderField;
+const redraw = () => { makeField(); renderField(); dirty(); };
+$('n').onchange = e => { S.n = Math.max(Field.MIN, Math.min(Field.MAX, e.target.value | 0)); redraw(); };
+const reroll = () => { S.draw = Math.random() * 2 ** 31 | 0; S.edits = S.edits[0] ? { 0: S.edits[0] } : {}; redraw(); };
+$('level').onchange = e => { S.level = e.target.value; reroll(); };
+$('gen').onclick = reroll;
 
 /* ---------- Carrera ---------- */
-let T = 0, playing = false, frame = 0, last = 0, rankAt = 0;
+let T = 0, playing = false, frame = 0, last = 0, rankAt = 0, mapAt = 0;
 function launch() {
   if (!replay) S.seed = Math.random() * 2 ** 31 | 0;
   replay = false; follow = null; save();
-  race = S.runners.map((r, i) => ({ r, i, res: Sim.simulate(course, r, S.seed + i * 7919) }));
+  race = field.map((r, i) => ({ r, i, res: Sim.simulate(course, r, S.seed + i * 7919) }));
   race.end = Math.max(...race.map(x => x.res.finish)); race.win = Math.min(...race.map(x => x.res.finish));
   const want = race.end / 75, sp = SPEEDS.reduce((a, b) => Math.abs(Math.log(b / want)) < Math.abs(Math.log(a / want)) ? b : a);
   $('speed').value = sp; $('scrub').max = Math.ceil(race.end); T = 0;
-  if (ready) race.forEach(x => {
-    const el = document.createElement('div'); el.className = 'runmark'; el.innerHTML = bib(x.i);
-    runMarks.push(new maplibregl.Marker({ element: el }).setLngLat(course.coords[0]).addTo(map));
-  });
   show('race'); fit(); playing = true; last = 0; cancelAnimationFrame(frame); frame = requestAnimationFrame(tick);
 }
-function stop() { playing = false; cancelAnimationFrame(frame); runMarks.forEach(m => m.remove()); runMarks = []; }
+function stop() { playing = false; cancelAnimationFrame(frame); if (ready) map.getSource('field').setData({ type: 'FeatureCollection', features: [] }); }
 function tick(now) {
   if (!race) return;
   if (playing) { if (last) T = Math.min(race.end, T + Math.min(now - last, 200) / 1000 * $('speed').value); last = now; if (T >= race.end) playing = false; }
@@ -251,35 +276,38 @@ function standings() {
 }
 function paint(now = 1e12) {
   const st = standings();
-  st.forEach((x, p) => {
-    const m = runMarks[x.i]; if (!m) return; const el = m.getElement();
-    m.setLngLat(along(course.coords, course.cum, x.d)); el.style.zIndex = x.i === follow ? 99 : 60 - p; el.classList.toggle('me', x.i === follow);
-  });
+  if (ready && (now - mapAt > 30 || !playing)) {
+    mapAt = now === 1e12 ? 0 : now;
+    map.getSource('field').setData({ type: 'FeatureCollection', features: st.map((x, p) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: along(course.coords, course.cum, x.d) },
+      properties: { i: x.i, z: x.i === follow ? 1e4 : 1e3 - p, kind: x.i === follow ? 2 : p < 3 ? 1 : 0, label: x.i === follow ? x.r.name : String(p + 1) } })) });
+  }
   if (follow != null && map && playing) { const x = st.find(x => x.i === follow); map.setCenter(along(course.coords, course.cum, x.d)); }
   $('clock').textContent = clock(T); $('scrub').value = T; $('pp').textContent = playing ? 'Pausa' : T >= race.end ? 'Repetir' : 'Seguir';
   dots(st);
-  if (now - rankAt > 300 || !playing) { rankAt = now === 1e12 ? 0 : now; rank(st); }
+  if (now - rankAt > 400 || !playing) { rankAt = now === 1e12 ? 0 : now; rank(st); }
 }
 function rank(st) {
-  const lead = st[0], active = document.activeElement?.closest?.('#rank button')?.dataset.i;
-  $('racehint').textContent = T >= race.end ? `Gana ${lead.r.name} con ${clock(lead.res.finish)}. Toca a un corredor para ver sus parciales.` : 'Toca a un corredor para seguirlo en el mapa. La barra muestra la energía que le queda.';
+  const lead = st[0], active = document.activeElement?.closest?.('#rank button')?.dataset.i, over = T >= race.end;
+  const who = follow ?? 0, pos = st.findIndex(x => x.i === who), me = st[pos], name = esc(me.r.name);
+  $('mine').innerHTML = `<strong>${name}: ${pos + 1}.º de ${st.length}</strong><span class="muted">${me.done ? 'Llega en ' + clock(me.res.finish) : km(me.d) + ' recorridos'}${over && pos ? '. Gana ' + esc(lead.r.name) + ' con ' + clock(lead.res.finish) : ''}</span>`;
+  $('followme').textContent = follow == null ? 'Seguir' : 'Ver todos';
   $('rank').innerHTML = st.map((x, p) => {
-    const back = Math.max(0, x.d - 60), dt = Sim.timeAt(x.res, x.d) - Sim.timeAt(x.res, back);
-    const pace = x.done ? x.res.finish / course.length * 1000 : x.d > 60 ? dt / (x.d - back) * 1000 : 0;
+    const back = Math.max(0, x.d - 100), dt = Sim.timeAt(x.res, x.d) - Sim.timeAt(x.res, back);
+    const pace = x.done ? x.res.finish / course.length * 1000 : x.d > 100 ? dt / (x.d - back) * 1000 : 0;
     const gap = p ? (x.done ? x.res.finish : T) - Sim.timeAt(lead.res, x.d) : 0;
-    return `<li><button data-i="${x.i}" aria-pressed="${x.i === follow}"><span class="pos">${p + 1}</span>${bib(x.i)}<span><b>${esc(x.r.name)}</b><small>${Sim.STRATS[x.r.strategy].name}</small><span class="en" style="--c:${color(x.i)}"><i style="width:${(x.en * 100).toFixed(1)}%"></i></span></span><span class="t">${x.done ? clock(x.res.finish) : p ? '+' + clock(gap) : km(x.d)}<small>${x.done && p ? '+' + clock(gap) + ', ' : ''}${pace ? clock(pace) + ' /km' : ''}</small></span></button></li>`;
+    return `<li${p < 3 ? ' class="top"' : ''}><button data-i="${x.i}" aria-pressed="${x.i === follow}"><span class="n">${p + 1}</span><span><b>${esc(x.r.name)}</b><small>${Sim.STRATS[x.r.strategy].name}</small></span><span class="t">${x.done ? clock(x.res.finish) : p ? '+' + clock(gap) : km(x.d)}<small>${pace ? clock(pace) + ' min/km' : 'En la salida'}</small></span></button></li>`;
   }).join('');
   if (active != null) $('rank').querySelector(`[data-i="${active}"]`)?.focus({ preventScroll: true });
-  splits();
+  splits(me);
 }
-function splits() {
+function splits(me) {
   const box = $('splits'); box.hidden = follow == null; if (follow == null) return;
-  const x = race[follow], L = course.length, u = L < 3000 ? 500 : L <= 25000 ? 1000 : L <= 110000 ? 5000 : 25000, d = Sim.at(x.res, x.res.dist, T), rows = [];
-  for (let a = 0; a < d - 1; a += u) { const b = Math.min(a + u, L); if (b > d + 0.01 || b - a < 100) break; rows.push([b, (Sim.timeAt(x.res, b) - Sim.timeAt(x.res, a)) / (b - a) * 1000]); }
+  const x = race[follow], L = course.length, u = L < 3000 ? 500 : L <= 15000 ? 1000 : L <= 110000 ? 5000 : 25000, d = me.d, rows = [];
+  for (let a = 0; a < d - 1; a += u) { const b = Math.min(a + u, L); if (b > d + 0.1 || b - a < 100) break; rows.push([b, (Sim.timeAt(x.res, b) - Sim.timeAt(x.res, a)) / (b - a) * 1000]); }
   const v = rows.map(r => r[1]), lo = Math.min(...v), hi = Math.max(...v);
-  box.style.setProperty('--c', color(follow));
-  box.innerHTML = `<h2>Parciales de ${esc(x.r.name)}</h2>` + (rows.length ? rows.map(([b, p]) => `<div><span>${(b / 1000).toLocaleString('es-ES', { maximumFractionDigits: 1 })} km</span><i style="width:${100 - 60 * (p - lo) / Math.max(hi - lo, 20)}%"></i><span>${clock(p)}</span></div>`).join('') + '<small>Barra más larga: más rápido. En minutos por km.</small>' : 'Aún no ha completado el primer parcial.');
+  box.innerHTML = `<h3>Energía: ${Math.round(me.en * 100)} %</h3><div class="energy" style="display:block"><i style="width:${me.en * 100}%"></i></div><h2>Ritmo por tramos</h2>` + (rows.length ? rows.map(([b, p]) => `<div><span>${(b / 1000).toLocaleString('es-ES', { maximumFractionDigits: 1 })} km</span><i style="width:${100 - 60 * (p - lo) / Math.max(hi - lo, 20)}%"></i><span>${clock(p)}</span></div>`).join('') + '<p class="muted">En min/km. Cuanto más larga la barra, más rápido.</p>' : '<p class="muted">Aún no ha completado el primer tramo.</p>');
 }
+$('followme').onclick = () => { if (race) pick(follow ?? 0); };
 // pointerdown: la lista se redibuja varias veces por segundo y un click se perdería entre dos redibujados.
 let press = null;
 $('rank').addEventListener('pointerdown', e => press = { i: e.target.closest('button')?.dataset.i, y: e.clientY });
@@ -287,8 +315,8 @@ $('rank').addEventListener('pointerup', e => { if (press?.i != null && Math.abs(
 $('rank').addEventListener('keydown', e => { const b = e.target.closest('button'); if (b && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pick(+b.dataset.i); } });
 function pick(i) {
   follow = follow === i ? null : i;
-  if (follow == null) fit(); else if (map) map.jumpTo({ center: along(course.coords, course.cum, Sim.at(race[i].res, race[i].res.dist, T)), zoom: Math.max(map.getZoom(), 15) });
-  paint();
+  if (follow == null) fit(); else if (map) map.jumpTo({ center: along(course.coords, course.cum, Sim.at(race[i].res, race[i].res.dist, T)), zoom: Math.max(map.getZoom(), 14) });
+  document.querySelector('.body').scrollTop = 0; paint();
 }
 $('pp').onclick = () => { if (!race) return; if (!playing && T >= race.end) T = 0; playing = !playing; last = 0; cancelAnimationFrame(frame); playing ? frame = requestAnimationFrame(tick) : paint(); };
 $('scrub').oninput = e => { T = Math.min(+e.target.value, race.end); last = 0; if (!playing) paint(); };
@@ -305,26 +333,36 @@ function profile() {
   const path = q.map(([i, e]) => X(i * course.step).toFixed(1) + ',' + Y(e).toFixed(1)).join('L');
   const every = [0.5, 1, 2, 5, 10, 25, 50, 100, 250, 500, 1000, 5000].find(v => course.length / 1000 / v <= Math.max(3, W / 90)) || 5000; let ticks = '';
   for (let v = every; v * 1000 < course.length; v += every) if (X(v * 1000) < W - 40) ticks += `<text x="${X(v * 1000)}" y="${H - 4}" text-anchor="middle">${v.toLocaleString('es-ES')} km</text>`;
-  s.innerHTML = `<path d="M${path}L${W - r},${H - b}L${l},${H - b}Z" fill="#dbe5ff"/><path d="M${path}" fill="none" stroke="#0a4bff" stroke-width="2.5"/>`
+  s.innerHTML = `<path d="M${path}L${W - r},${H - b}L${l},${H - b}Z" fill="#e6ddfb"/><path d="M${path}" fill="none" stroke="#8f73e0" stroke-width="2"/>`
     + (course.hasEle ? `<text x="0" y="${Y(hi) + 4}">${Math.round(hi)} m</text>${Y(lo) - Y(hi) > 16 ? `<text x="0" y="${Y(lo) + 4}">${Math.round(lo)} m</text>` : ''}` : '<text x="0" y="14">Sin altitud</text>') + ticks + '<g id="dots"></g>';
   if (race) dots(standings());
 }
 function dots(st) {
   const g = $('dots'); if (!g) return;
-  g.innerHTML = [...st].reverse().sort((a, b) => (a.i === follow) - (b.i === follow)).map(x => { const f = Math.min(course.prof.length - 1, x.d / course.step), i = f | 0, e = course.prof[i] + ((course.prof[i + 1] ?? course.prof[i]) - course.prof[i]) * (f - i); return `<circle cx="${X(x.d).toFixed(1)}" cy="${Y(e).toFixed(1)}" r="${x.i === follow ? 8 : 5}" fill="${color(x.i)}" stroke="#fff" stroke-width="1.5"/>`; }).join('');
+  g.innerHTML = st.map((x, p) => ({ ...x, p })).reverse().sort((a, b) => (a.i === follow) - (b.i === follow)).map(x => { const me = x.i === follow, f = Math.min(course.prof.length - 1, x.d / course.step), i = f | 0, e = course.prof[i] + ((course.prof[i + 1] ?? course.prof[i]) - course.prof[i]) * (f - i); return `<circle cx="${X(x.d).toFixed(1)}" cy="${Y(e).toFixed(1)}" r="${me ? 6 : x.p < 3 ? 5 : 3}" fill="${me ? '#fff' : x.p < 3 ? ORANGE : VIOLET}" stroke="${me ? '#1f1735' : '#fff'}" stroke-width="${me ? 3 : 1}"/>`; }).join('');
 }
 const sizer = new ResizeObserver(profile); sizer.observe($('prof'));
 
 /* ---------- Página ---------- */
 function refresh(why = '') {
-  $('s-dist').textContent = course ? km(course.length) : base ? '…' : '0 km'; $('s-up').textContent = course ? (course.hasEle ? Math.round(course.up) + ' m' : 'Sin datos') : base ? '…' : '0 m';
-  if (!why && !base) why = S.pts.length ? 'Añade al menos un punto más en el mapa.' : 'Marca dos puntos o más en el mapa para trazar la carrera.';
-  $('why').textContent = why; $('why').hidden = !why; $('go').disabled = !course; $('go').textContent = race ? 'Volver a correr' : 'Dar la salida';
+  if (!why && !base) why = S.pts.length ? 'Añade al menos un punto más en el mapa.' : 'Marca dos puntos o más en el mapa.';
+  $('name').textContent = raceName(); $('why').textContent = why; $('why').hidden = !why;
+  $('f-dist').hidden = $('f-up').hidden = !course;
+  if (course) { $('f-dist').innerHTML = `Distancia <b>${km(course.length)}</b>`; $('f-up').innerHTML = `Desnivel positivo <b>${course.hasEle ? Math.round(course.up) + ' m' : 'sin datos'}</b>`; }
+  $('go').disabled = !course; $('go').textContent = race ? 'Repetir' : 'Dar la salida';
   $('undo').disabled = !past.length; $('clear').disabled = !S.pts.length; $('gpx').disabled = !course; $('t-race').disabled = !race; $('play').hidden = !race;
   if (tab === 'race' && !race) show('route'); profile();
 }
+const shape = c => { // silueta del recorrido para la lista
+  const k = Math.cos(c[0][1] * rad), xs = c.map(p => p[0] * k), ys = c.map(p => -p[1]), x0 = Math.min(...xs), y0 = Math.min(...ys), w = Math.max(...xs) - x0, h = Math.max(...ys) - y0, s = Math.min(58 / w, 46 / h);
+  return `<svg viewBox="0 0 64 52" aria-hidden="true"><path d="M${xs.map((x, i) => (3 + (58 - w * s) / 2 + (x - x0) * s).toFixed(1) + ' ' + (3 + (46 - h * s) / 2 + (ys[i] - y0) * s).toFixed(1)).join('L')}"/></svg>`;
+};
+$('races').innerHTML = MARATHONS.map(m => `<li><button data-p="${m.id}">${shape(m.coords)}<span><b>${m.name}</b><span>${m.finishers.toLocaleString('es-ES')} llegados en 2026</span></span></button></li>`).join('')
+  + '<li><button data-p=""><svg viewBox="0 0 64 52" aria-hidden="true"><path d="M32 14v24M20 26h24"/></svg><span><b>Crear mi recorrido</b><span>En cualquier lugar del mundo</span></span></button></li>';
+$('races').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.preset = b.dataset.p || null; replay = false; build(); fit(); };
 function syncRoute() {
-  $('title').value = S.title; $('laps').value = S.laps; $('lapbox').hidden = S.kind !== 'loop';
+  $('title').value = S.title; $('laps').value = S.laps; $('lapbox').hidden = S.kind !== 'loop'; $('own').hidden = !!S.preset;
+  document.querySelectorAll('[data-p]').forEach(b => b.setAttribute('aria-pressed', (b.dataset.p || null) === S.preset));
   for (const k of ['mode', 'kind']) document.querySelector(`[name=${k}][value=${S[k]}]`).checked = true;
 }
 function show(t) {
@@ -336,22 +374,21 @@ function show(t) {
 document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => show(b.dataset.tab));
 document.querySelector('.tabs').addEventListener('keydown', e => { const s = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!s) return; const l = [...document.querySelectorAll('[data-tab]:not(:disabled)')], n = l[(l.indexOf(document.activeElement) + s + l.length) % l.length]; n.focus(); show(n.dataset.tab); });
 $('go').onclick = () => { if (!course) return; stop(); launch(); };
-$('title').oninput = e => { S.title = e.target.value; save(); };
+$('title').oninput = e => { S.title = e.target.value; $('name').textContent = raceName(); save(); };
 $('undo').onclick = () => { if (past.length) { S.pts = JSON.parse(past.pop()); build(); } };
 $('clear').onclick = () => edit(() => S.pts = []);
-$('example').onclick = () => { S.title = 'Vuelta a El Retiro'; S.kind = 'loop'; S.mode = 'foot'; S.laps = 2; edit(() => S.pts = RETIRO); fit(); };
 document.querySelectorAll('[name=mode],[name=kind]').forEach(i => i.onchange = () => { S[i.name] = i.value; build(); });
 $('laps').onchange = e => { S.laps = Math.max(1, Math.min(50, e.target.value | 0)); build(); };
 $('gpx').onclick = () => {
   const p = course.coords.map(c => `<trkpt lat="${c[1]}" lon="${c[0]}"/>`).join('\n');
-  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([`<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="RunEverywhere" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>${esc(S.title)}</name><trkseg>\n${p}\n</trkseg></trk></gpx>`], { type: 'application/gpx+xml' }));
-  a.download = (S.title.replace(/[^\p{L}\p{N} _-]/gu, '').trim() || 'carrera') + '.gpx'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([`<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="RunEverywhere" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>${esc(raceName())}</name><trkseg>\n${p}\n</trkseg></trk></gpx>`], { type: 'application/gpx+xml' }));
+  a.download = (raceName().replace(/[^\p{L}\p{N} _-]/gu, '').trim() || 'carrera') + '.gpx'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 };
 
 $('share').hidden = !location.protocol.startsWith('http');
 $('share').onclick = async () => {
   const url = location.href.split('#')[0] + '#' + Share.encode(S), b = $('share');
-  try { await navigator.clipboard.writeText(url); b.textContent = 'Enlace copiado'; setTimeout(() => b.textContent = 'Copiar enlace', 2500); }
+  try { await navigator.clipboard.writeText(url); b.textContent = 'Enlace copiado'; setTimeout(() => b.textContent = 'Compartir', 2500); }
   catch { $('link').value = url; $('link').hidden = false; $('link').select(); }
 };
 
@@ -385,5 +422,4 @@ $('hits').onclick = e => {
 document.addEventListener('keydown', e => { if (e.key === 'Escape') $('hits').hidden = true; });
 document.addEventListener('pointerdown', e => { if (!e.target.closest('#search')) $('hits').hidden = true; });
 
-if (!S.runners.length) S.runners = [{ name: 'Tú', pace: 330, strategy: 'even', stamina: 'mid' }, ...[1, 2, 3, 4, 5, 6, 7].map(i => draw(i, 'mix'))];
-{ const again = replay; startMap(); renderField(); show('route'); build(); replay = again; }
+{ const again = replay; startMap(); makeField(); renderField(); show('route'); build(); replay = again; }
