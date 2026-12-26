@@ -21,7 +21,7 @@ if (!linked && query.has('crear')) S.preset = null;
 if (location.search) history.replaceState(null, '', location.pathname + location.hash);
 const save = () => { try { linked ? history.replaceState(null, '', '#' + Share.encode(S)) : localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* almacenamiento no disponible */ } };
 const preset = () => MARATHONS.find(m => m.id === S.preset);
-const raceName = () => S.preset ? t('race.' + S.preset) : S.title.trim() || t('myrace');
+const raceName = () => S.preset === 'gpx' ? S.track.name || t('track') : S.preset ? t('race.' + S.preset) : S.title.trim() || t('myrace');
 addEventListener('hashchange', () => location.reload());
 
 /* ---------- Formato ---------- */
@@ -80,6 +80,7 @@ function drawRoute() {
   const D = base ? base.cum.at(-1) : 0, gap = [1, 5, 10, 50, 100, 500, 1000].find(g => D / 1000 / g <= 16) || 5000, marks = [];
   for (let k = gap; k * 1000 < D; k += gap) marks.push({ type: 'Feature', properties: { k: Site.num(k) + ' km' }, geometry: { type: 'Point', coordinates: along(base.coords, base.cum, k * 1000) } });
   map.getSource('kms').setData({ type: 'FeatureCollection', features: marks });
+  drawAid();
   wpMarks.forEach(m => m.remove()); wpMarks = [];
   $('map').classList.toggle('draw', tab === 'route' && !S.preset);
   if (tab !== 'route' || S.preset) return;
@@ -93,6 +94,10 @@ function drawRoute() {
     el.onclick = e => { e.stopPropagation(); if (!moved) edit(() => S.pts.splice(i, 1)); };
     wpMarks.push(m);
   });
+}
+const aidAt = () => { const g = S.wx.aid * 1000, out = []; if (g && course) for (let d = g; d < course.length - 1; d += g) out.push(d); return out; };
+function drawAid() { // en un circuito con vueltas, cada puesto se pinta donde toca
+  if (ready) map.getSource('aid').setData({ type: 'FeatureCollection', features: aidAt().slice(0, 400).map(d => ({ type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: along(course.coords, course.cum, d) } })) });
 }
 function setBase() {
   const sat = document.querySelector('[name=base]:checked').value === 'sat'; if (!ready) return;
@@ -128,6 +133,7 @@ async function build() {
   const id = ++job; race = null; stop(); base = course = lap = null; save(); note(''); syncRoute();
   const m = preset();
   if (m) { course = lap = Course.fromPreset(m); base = { coords: m.coords, cum: course.cum, legs: [] }; drawRoute(); refresh(); return started(); }
+  if (S.preset === 'gpx') return buildTrack(id);
   const pts = S.kind === 'loop' && S.pts.length > 1 ? [...S.pts, S.pts[0]] : S.pts;
   if (pts.length < 2) { drawRoute(); return refresh(); }
   const straight = { coords: pts, legs: pts.slice(1).map((p, i) => hav(pts[i], p)) };
@@ -148,6 +154,18 @@ async function build() {
   if (!ele && !msg) note(t('noEle'), true);
   compose(ele); drawRoute(); refresh(); started();
 }
+async function buildTrack(id) {
+  const o = Gpx.open(S.track); base = { coords: o.coords, cum: o.cum, legs: [] };
+  let ele = o.ele;
+  if (!ele) {
+    drawRoute(); refresh(t('climbing'));
+    try { ele = await elevation(base); } catch { /* se corre en llano */ }
+    if (id !== job) return; if (!ele) note(t('noEle'), true);
+  }
+  course = lap = Course.make(o.coords, o.cum, ele || level(o.cum), !!ele);
+  drawRoute(); refresh(); started();
+}
+const level = cum => Array(Math.max(8, Math.min(1500, Math.round(cum.at(-1) / 20))) + 1).fill(0); // sin altitudes, todo llano
 /* «Dar la salida» desde otra página trae hasta aquí y arranca en cuanto hay recorrido. */
 let pending = autostart;
 function started() { if (pending && course) { pending = false; launch(); } }
@@ -183,13 +201,13 @@ async function elevation(b) {
   const raw = px.map(([x, y]) => { const o = got[(x >> 8) + '/' + (y >> 8)], i = ((y & 255) * 256 + (x & 255)) * 4; return Math.max(0, o[i] * 256 + o[i + 1] + o[i + 2] / 256 - 32768); });
   // Media móvil de unos 200 m: quita el ruido de edificios y puentes.
   const h = Math.max(1, Math.round(100 / (D / n)));
-  const loop = S.kind === 'loop'; // en un circuito la salida y la meta deben casar
+  const loop = !S.preset && S.kind === 'loop'; // en un circuito la salida y la meta deben casar
   let e = raw; for (let k = 0; k < 2; k++) e = e.map((_, i) => { let s = 0, c = 0; for (let j = i - h; j <= i + h; j++) { const q = loop ? (j % n + n) % n : j; if (q >= 0 && q <= n) { s += e[q]; c++; } } return s / c; });
   return e;
 }
 /* Repite el trazado según vueltas o ida y vuelta y deja el perfil completo. */
 function compose(ele) {
-  const co = base.coords, e = ele || [0, 0], kind = S.kind, reps = kind === 'loop' ? S.laps : 1;
+  const co = base.coords, e = ele || level(base.cum), kind = S.kind, reps = kind === 'loop' ? S.laps : 1;
   let full = co, prof = e;
   if (kind === 'back') { full = [...co, ...co.slice(0, -1).reverse()]; prof = [...e, ...e.slice(0, -1).reverse()]; }
   for (let i = 1; i < reps; i++) { full = full.concat(co.slice(1)); prof = prof.concat(e.slice(1)); }
@@ -233,7 +251,7 @@ let T = 0, playing = false, frame = 0, last = 0, rankAt = 0, mapAt = 0;
 function launch() {
   if (!replay) S.seed = Math.random() * 2 ** 31 | 0;
   replay = false; follow = null; save();
-  race = RaceMap.run(field, course, S.seed);
+  race = RaceMap.run(field, course, S.seed, S.wx);
   race.end = Math.max(...race.map(x => x.res.finish)); race.win = Math.min(...race.map(x => x.res.finish));
   const want = race.end / 75, sp = SPEEDS.reduce((a, b) => Math.abs(Math.log(b / want)) < Math.abs(Math.log(a / want)) ? b : a);
   $('speed').value = sp; $('scrub').max = Math.ceil(race.end); T = 0;
@@ -276,7 +294,7 @@ function splits(me) {
   const x = race[follow], L = course.length, u = L < 3000 ? 500 : L <= 15000 ? 1000 : L <= 110000 ? 5000 : 25000, d = me.d, rows = [];
   for (let a = 0; a < d - 1; a += u) { const b = Math.min(a + u, L); if (b > d + 0.1 || b - a < 100) break; rows.push([b, (Sim.timeAt(x.res, b) - Sim.timeAt(x.res, a)) / (b - a) * 1000]); }
   const v = rows.map(r => r[1]), lo = Math.min(...v), hi = Math.max(...v);
-  box.innerHTML = `<h3>${t('energy', { n: Math.round(me.en * 100) })}</h3><div class="energy" style="display:block"><i style="width:${me.en * 100}%"></i></div><h2>${t('splits')}</h2>` + (rows.length ? rows.map(([b, p]) => `<div><span>${(b / 1000).toLocaleString(Site.locale(), { maximumFractionDigits: 1 })} km</span><i style="width:${100 - 60 * (p - lo) / Math.max(hi - lo, 20)}%"></i><span>${clock(p)}</span></div>`).join('') + `<p class="muted">${t('splitsHelp')}</p>` : `<p class="muted">${t('noSplit')}</p>`);
+  box.innerHTML = `<h3>${t('energy', { n: Math.round(me.en * 100) })}</h3><div class="energy" style="display:block"><i style="width:${me.en * 100}%"></i></div>${x.res.water ? `<h3 style="margin-bottom:14px">${t('water', { n: Site.num(Sim.at(x.res, x.res.water, T), 1) })}</h3>` : ''}<h2>${t('splits')}</h2>` + (rows.length ? rows.map(([b, p]) => `<div><span>${(b / 1000).toLocaleString(Site.locale(), { maximumFractionDigits: 1 })} km</span><i style="width:${100 - 60 * (p - lo) / Math.max(hi - lo, 20)}%"></i><span>${clock(p)}</span></div>`).join('') + `<p class="muted">${t('splitsHelp')}</p>` : `<p class="muted">${t('noSplit')}</p>`);
 }
 $('followme').onclick = () => { if (race) pick(follow ?? 0); };
 // pointerdown: la lista se redibuja varias veces por segundo y un click se perdería entre dos redibujados.
@@ -306,7 +324,7 @@ function profile() {
   for (let v = every; v * 1000 < course.length; v += every) if (X(v * 1000) < W - 40) ticks += `<text x="${X(v * 1000)}" y="${H - 4}" text-anchor="middle">${v.toLocaleString(Site.locale())} km</text>`;
   const bands = course.hasEle ? Course.zones(course).filter(z => z.zone !== 'flat').map(z => `<rect x="${X(z.from).toFixed(1)}" y="${H - b}" width="${Math.max(1.5, X(z.to) - X(z.from) - 1).toFixed(1)}" height="4" style="fill:var(--${z.zone === 'slow' ? 'orange' : 'violet'})"/>`).join('') : ''; // franja de zonas de ritmo
   s.innerHTML = `<path d="M${path}L${W - r},${H - b}L${l},${H - b}Z" style="fill:var(--lilac-fill)"/>${bands}<path d="M${path}" fill="none" style="stroke:var(--dot)" stroke-width="2"/>`
-    + (course.hasEle ? `<text x="0" y="${Y(hi) + 4}">${Math.round(hi)} m</text>${Y(lo) - Y(hi) > 16 ? `<text x="0" y="${Y(lo) + 4}">${Math.round(lo)} m</text>` : ''}` : `<text x="0" y="14">${t('noEleShort')}</text>`) + ticks + '<g id="dots"></g>';
+    + (course.hasEle ? `<text x="0" y="${Y(hi) + 4}">${Math.round(hi)} m</text>${Y(lo) - Y(hi) > 16 ? `<text x="0" y="${Y(lo) + 4}">${Math.round(lo)} m</text>` : ''}` : `<text x="0" y="14">${t('noEleShort')}</text>`) + ticks + aidAt().slice(0, 400).map(d => `<circle cx="${X(d).toFixed(1)}" cy="${H - b + 2}" r="3.5" style="fill:var(--bg);stroke:var(--violet)" stroke-width="2"/>`).join('') + '<g id="dots"></g>';
   if (race) dots(standings());
 }
 function dots(st) {
@@ -323,7 +341,7 @@ function refresh(why = '') {
   if (course) { $('f-dist').innerHTML = `${t('distance')} <b>${km(course.length)}</b>`; $('f-up').innerHTML = `${t('ascent')} <b>${course.hasEle ? Site.num(Math.round(course.up)) + ' m' : t('noData')}</b>`; }
   $('go').disabled = !course; $('go').textContent = t(race ? 'repeat' : 'nav.go');
   $('undo').disabled = !past.length; $('clear').disabled = !S.pts.length; $('gpx').disabled = !course; $('t-race').disabled = !race; $('play').hidden = !race;
-  if (tab === 'race' && !race) show('route'); profile(); character();
+  if (tab === 'race' && !race) show('route'); profile(); character(); effect();
 }
 function character() {
   const ok = !!course?.hasEle; $('char').hidden = $('zonebox').hidden = !ok; if (!ok) return;
@@ -336,11 +354,57 @@ function character() {
 $('zonemap').onchange = drawRoute;
 const renderRaces = () => {
   $('races').innerHTML = MARATHONS.map(m => `<li><button data-p="${m.id}">${Course.shape(m.coords)}<span><b>${t('race.' + m.id)}</b><span>${t('race.finishers', { n: Site.num(m.finishers) })}</span></span></button></li>`).join('')
-    + `<li><button data-p=""><svg viewBox="0 0 64 52" aria-hidden="true"><path d="M32 14v24M20 26h24"/></svg><span><b>${t('ownTitle')}</b><span>${t('ownSub')}</span></span></button></li>`;
+    + (S.track ? `<li><button data-p="gpx">${Course.shape(Gpx.open(S.track).coords)}<span><b>${esc(S.track.name || t('track'))}</b><span>${t('trackSub', { d: km(S.track.d) })}</span></span></button></li>` : '')
+    + `<li><button data-p=""><svg viewBox="0 0 64 52" aria-hidden="true"><path d="M32 14v24M20 26h24"/></svg><span><b>${t('ownTitle')}</b><span>${t('ownSub')}</span></span></button></li>`
+    + `<li><button data-import><svg viewBox="0 0 64 52" aria-hidden="true"><path d="M32 38V14M22 24l10-10 10 10"/></svg><span><b>${t('importGpx')}</b><span>${t('importSub')}</span></span></button></li>`;
 };
 renderRaces();
-$('races').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.preset = b.dataset.p || null; replay = false; build(); fit(); };
+$('races').onclick = e => { const b = e.target.closest('button'); if (!b) return; if ('import' in b.dataset) return $('file').click(); S.preset = b.dataset.p || null; replay = false; build(); fit(); };
+/* Importar un GPX: con el botón o soltando el archivo sobre la página. */
+async function importGpx(f) {
+  let track, msg = '';
+  if (f.size > 3e7) msg = 'gpxBig';
+  else try { track = Gpx.parse(await f.text()); } catch (e) { msg = { short: 'gpxShort', long: 'gpxLong' }[e.message] || 'gpxEmpty'; }
+  show('route'); if (msg) { note(t(msg)); return $('note').scrollIntoView({ block: 'nearest' }); }
+  track.name ||= f.name.replace(/\.\w+$/, '').slice(0, 60);
+  S.track = track; S.preset = 'gpx'; replay = false; renderRaces(); build(); fit(false);
+}
+$('file').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) importGpx(f); };
+const files = e => e.dataTransfer?.types.includes('Files');
+addEventListener('dragover', e => { if (files(e)) { e.preventDefault(); document.body.classList.add('dropping'); } });
+addEventListener('dragleave', e => { if (!e.relatedTarget) document.body.classList.remove('dropping'); });
+addEventListener('drop', e => { if (!files(e)) return; e.preventDefault(); document.body.classList.remove('dropping'); if (e.dataTransfer.files[0]) importGpx(e.dataTransfer.files[0]); });
+
+/* ---------- Clima ---------- */
+const QUICK = { ref: Weather.REF, hot: { temp: 30, hum: 60, wind: 0 }, windy: { temp: 12, hum: 60, wind: 35 } };
+const arrow = (from, size) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true" style="transform:rotate(${from + 180}deg)"><path d="M12 21V4M5 11l7-7 7 7" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+function syncSky() {
+  const w = S.wx, dir = Math.round(w.from / 45) % 8 * 45;
+  for (const [k, u] of [['temp', ' °C'], ['hum', ' %'], ['wind', ' km/h']]) { $('w-' + k).value = w[k]; $('o-' + k).textContent = w[k] + u; }
+  $('w-from').innerHTML = [0, 45, 90, 135, 180, 225, 270, 315].map(d => `<option value="${d}"${d === dir ? ' selected' : ''}>${t('dir.' + d)}</option>`).join('');
+  $('w-aid').innerHTML = Weather.AIDS.map(a => `<option value="${a}"${a === w.aid ? ' selected' : ''}>${t('aid.' + a)}</option>`).join('');
+  $('windy').hidden = !w.wind; $('arrow').innerHTML = arrow(w.from, 28);
+  document.querySelectorAll('[name=quick]').forEach(i => i.checked = ['temp', 'hum', 'wind'].every(k => QUICK[i.value][k] === w[k]));
+  $('sky').hidden = w.temp === Weather.REF.temp && !w.wind;
+  $('sky').innerHTML = `${w.temp} °C` + (w.wind ? ` ${arrow(w.from, 18)} <span aria-label="${t('windNow', { d: t('dir.' + dir), n: w.wind })}">${w.wind} km/h</span>` : '');
+}
+function setSky(o) { S.wx = Weather.clean({ ...S.wx, ...o }); syncSky(); dirty(); drawAid(); }
+for (const k of ['temp', 'hum', 'wind']) $('w-' + k).oninput = e => setSky({ [k]: +e.target.value });
+for (const k of ['from', 'aid']) $('w-' + k).onchange = e => setSky({ [k]: +e.target.value });
+document.querySelectorAll('[name=quick]').forEach(i => i.onchange = () => { const { temp, hum, wind } = QUICK[i.value]; setSky({ temp, hum, wind }); });
+/* Cuánto cambia el tiempo del dorsal 1, con la misma suerte, al poner cada cosa por separado y todas juntas. */
+function effect() {
+  const box = $('effect'); box.hidden = !course || !field.length || tab !== 'sky'; if (box.hidden) return;
+  const w = S.wx, R = Weather.REF, me = field[0], name = me.name === t('you') ? t('youTo') : esc(me.name); if (w.wind) Course.headings(course);
+  const sim = x => Sim.simulate(course, me, S.seed, x), ideal = sim(null).finish;
+  if (Weather.isRef(w)) { box.innerHTML = `<p class="muted">${t('effectIdeal', { t: clock(ideal) })}</p>`; return; }
+  const all = sim(w), diff = s => { s = Math.round(s); return s ? (s > 0 ? '+' : '−') + clock(Math.abs(s)) : '0:00'; };
+  const aidless = sim({ ...w, aid: R.aid }).finish; // el efecto de los puestos depende del calor que haga
+  const rows = [['effectHeat', sim({ ...R, temp: w.temp, hum: w.hum }).finish - ideal], ['effectWind', sim({ ...R, wind: w.wind, from: w.from }).finish - ideal], ['effectAid', all.finish - aidless]];
+  box.innerHTML = `<h2 style="margin-bottom:10px">${t('effectTitle', { name })}</h2><dl class="effect">${rows.map(([k, v]) => `<dt>${t(k)}</dt><dd>${diff(v)}</dd>`).join('')}<dt class="sum">${t('effectSum')}</dt><dd class="sum">${clock(all.finish)} (${diff(all.finish - ideal)})</dd></dl><p class="muted" style="margin-top:10px">${t('effectRef')} ${t('effectDry', { n: Site.num(all.water.at(-1), 1) })}</p>`;
+}
 function syncRoute() {
+  $('trackinfo').hidden = S.preset !== 'gpx'; if (S.track) $('trackinfo').textContent = t('trackInfo') + (S.track.e ? '' : ' ' + t('trackNoEle'));
   $('title').value = S.title; $('laps').value = S.laps; $('lapbox').hidden = S.kind !== 'loop'; $('own').hidden = !!S.preset;
   document.querySelectorAll('[data-p]').forEach(b => b.setAttribute('aria-pressed', (b.dataset.p || null) === S.preset));
   for (const k of ['mode', 'kind']) document.querySelector(`[name=${k}][value=${S[k]}]`).checked = true;
@@ -360,7 +424,8 @@ $('clear').onclick = () => edit(() => S.pts = []);
 document.querySelectorAll('[name=mode],[name=kind]').forEach(i => i.onchange = () => { S[i.name] = i.value; build(); });
 $('laps').onchange = e => { S.laps = Math.max(1, Math.min(50, e.target.value | 0)); build(); };
 $('gpx').onclick = () => {
-  const p = course.coords.map(c => `<trkpt lat="${c[1]}" lon="${c[0]}"/>`).join('\n');
+  const high = d => { const x = Math.min(course.prof.length - 1.001, d / course.step), i = x | 0; return course.prof[i] + (course.prof[i + 1] - course.prof[i]) * (x - i); };
+  const p = course.coords.map((c, i) => `<trkpt lat="${c[1]}" lon="${c[0]}">${course.hasEle ? `<ele>${high(course.cum[i]).toFixed(1)}</ele>` : ''}</trkpt>`).join('\n');
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([`<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="RunEverywhere" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>${esc(raceName())}</name><trkseg>\n${p}\n</trkseg></trk></gpx>`], { type: 'application/gpx+xml' }));
   a.download = (raceName().replace(/[^\p{L}\p{N} _-]/gu, '').trim() || 'carrera') + '.gpx'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 };
@@ -368,7 +433,7 @@ $('gpx').onclick = () => {
 Site.shareUrl = () => location.href.split(/[?#]/)[0] + '#' + Share.encode(S);
 Site.onchange(what => {
   if (what === 'theme') { if (map) { ready = false; map.setStyle(RaceMap.style(), { diff: false }); } return; }
-  renderRaces(); syncRoute(); makeField(); if (race) race.forEach(x => x.r = field[x.i]);
+  renderRaces(); syncRoute(); syncSky(); makeField(); if (race) race.forEach(x => x.r = field[x.i]);
   renderField(); if (map) { credits(); foldCredits(); } drawRoute(); refresh(); if (race) paint();
 });
 
@@ -402,4 +467,4 @@ $('hits').onclick = e => {
 document.addEventListener('keydown', e => { if (e.key === 'Escape') $('hits').hidden = true; });
 document.addEventListener('pointerdown', e => { if (!e.target.closest('#search')) $('hits').hidden = true; });
 
-{ const again = replay; startMap(); makeField(); renderField(); show('route'); build(); replay = again; }
+{ const again = replay; startMap(); makeField(); renderField(); syncSky(); show('route'); build(); replay = again; }

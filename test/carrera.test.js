@@ -63,3 +63,38 @@ test('una cuesta constante es toda zona lenta', () => {
 test('las páginas cargan la versión actual de los archivos', () => {
   for (const p of require('../version.js')()) assert.ok(p.html === p.next, `${p.file}: ejecuta «node version.js»`);
 });
+
+const Weather = require('../weather.js'), Gpx = require('../gpx.js');
+const REF = Weather.REF, headed = (h) => ({ ...course(42195, () => 0), head: Array(2110).fill(h) });
+const time = (wx, h = [0, 1], r = {}) => Sim.simulate(headed(h), runner(r), 3, { ...REF, ...wx }).finish;
+test('el día de referencia no cambia ningún resultado', () => {
+  for (const strategy in Sim.STRATS) assert.deepEqual(Sim.simulate(headed([0, 1]), runner({ strategy }), 3, { ...REF, from: 90 }), Sim.simulate(course(42195, () => 0), runner({ strategy }), 3));
+});
+test('más calor y más humedad, más lento, y peor para quien tarda más', () => {
+  assert.ok(time({ temp: 20 }) > time({}) && time({ temp: 30 }) > time({ temp: 20 }) && time({ temp: 30, hum: 90 }) > time({ temp: 30, hum: 30 }));
+  const extra = pace => time({ temp: 28 }, [0, 1], { pace }) / time({}, [0, 1], { pace }); assert.ok(extra(420) > extra(200));
+});
+test('el viento de cara frena más de lo que ayuda el de espaldas', () => {
+  const calm = time({}), face = time({ wind: 25, from: 0 }), back = time({ wind: 25, from: 180 }), side = time({ wind: 25, from: 90 });
+  assert.ok(face > calm && back < calm && side > calm && side < face && face - calm > calm - back);
+});
+test('con calor, menos avituallamientos es más lento y se pierde más agua', () => {
+  const hot = aid => Sim.simulate(headed([0, 1]), runner(), 3, { ...REF, temp: 28, aid }), a = [2.5, 5, 10, 0].map(hot);
+  a.forEach((r, i) => { assert.equal(r.water.length, r.dist.length); assert.ok(r.water.every(w => w >= 0)); if (i) assert.ok(r.finish > a[i - 1].finish && r.water.at(-1) > a[i - 1].water.at(-1)); });
+});
+test('todas las estrategias acaban en el peor clima', () => {
+  for (const L of [300, 42195]) for (const strategy in Sim.STRATS) { const c = course(L, () => 0.02); c.head = c.grade.map(() => [0, 1]); const r = Sim.simulate(c, runner({ strategy, pace: 450 }), 3, { temp: 40, hum: 100, wind: 60, from: 0, aid: 0 }); assert.equal(r.dist.at(-1), L); }
+});
+test('un GPX largo se reduce, conserva distancia y altitud, y cabe en un enlace', () => {
+  const pts = Array.from({ length: 12000 }, (_, i) => { const a = i / 12000 * 25; return [-3.68 + a * 0.002 + 0.01 * Math.cos(a), 40.41 + 0.01 * Math.sin(a), 650 + 40 * Math.sin(a / 3)]; });
+  const g = Gpx.fromPoints(pts, 'Rodaje <b>'), o = Gpx.open(g), real = Course.cumulate(pts).at(-1);
+  assert.ok(Math.abs(o.cum.at(-1) / real - 1) < 0.01 && o.coords.length <= 500); assert.ok(Math.abs(Math.max(...o.ele) - 690) < 2 && Math.abs(Math.min(...o.ele) - 610) < 2);
+  const s = Share.clean({ pts: [], preset: 'gpx', track: g, wx: { temp: 31, hum: 70, wind: 20, from: 270, aid: 2.5 }, seed: 8, draw: 2 }), e = Share.encode(s);
+  assert.deepEqual(Share.decode(e), s); assert.ok(e.length < 6000, 'enlace de ' + e.length);
+});
+test('un GPX vacío, corto o manipulado no pasa', () => {
+  assert.throws(() => Gpx.fromPoints([]), /empty/); assert.throws(() => Gpx.fromPoints([[0, 0], [0, 0.001]]), /short/); assert.throws(() => Gpx.fromPoints([[0, 0], [0, 20]]), /long/);
+  const g = Gpx.fromPoints([[0, 0], [0, 0.01], [0.01, 0.01]]); assert.equal(Gpx.open(g).ele, null);
+  for (const bad of [null, 1, {}, { ...g, c: g.c.slice(0, -1) }, { ...g, c: '~~~~' }, { ...g, d: 1 }, { ...g, d: '9e9' }, { ...g, e: ' ' }]) assert.equal(Share.clean({ pts: [], preset: 'gpx', track: bad }).preset, null);
+  assert.deepEqual(Share.clean({ pts: [], wx: { temp: 999, hum: 'x', wind: -4, from: 720, aid: 3 } }).wx, { temp: 40, hum: 50, wind: 0, from: 359, aid: 5 });
+});

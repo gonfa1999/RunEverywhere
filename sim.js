@@ -1,5 +1,6 @@
 // Modelo de carrera. No toca la página: recibe un recorrido y corredores, y devuelve tiempos.
 (function (root) {
+  const Weather = typeof require === 'function' ? require('./weather.js') : root.Weather;
   const STRATS = {
     even:   { name: 'Ritmo constante',     mult: () => 1 },
     fast:   { name: 'Sale a tope',         mult: s => s.f < 0.3 ? 1.1 : 1 },
@@ -23,17 +24,24 @@
     const r = c / 3.6;
     return r >= 1 ? r : Math.max(0.88, 1 - (1 - r) * 0.5); // cuesta abajo se aprovecha solo una parte
   }
-  // course: {length (m), step (m), grade: [pendiente por tramo]}
-  function simulate(course, runner, seed) {
+  // course: {length (m), step (m), grade: [pendiente por tramo], head: [[este, norte] por tramo], solo si hay viento}
+  // wx: calor, viento y avituallamientos (weather.js). Sin él, o con el día de referencia, el resultado es el de siempre.
+  function simulate(course, runner, seed, wx) {
+    if (Weather.isRef(wx)) wx = null;
     const D = course.length, gr = course.grade, n = gr.length, rnd = rng(seed);
     const eq = new Float64Array(n + 1); // distancia llana equivalente que queda desde cada tramo
-    for (let i = n - 1; i >= 0; i--) eq[i] = eq[i + 1] + (D / n) * hillCost(gr[i]);
-    const Deq = eq[0], v10 = 1000 / runner.pace, k = STAMINA[runner.stamina].k;
+    const v10 = 1000 / runner.pace, k = STAMINA[runner.stamina].k, cost = i => hillCost(gr[i]) * (air ? air[i] : 1);
+    const v0 = v10 * Math.pow(Math.max(400, D) / 10000, -k), air = wx?.wind && course.head ? course.head.map(h => Weather.windCost(wx, v0, h)) : null;
+    for (let i = n - 1; i >= 0; i--) eq[i] = eq[i + 1] + (D / n) * cost(i);
+    const Deq = eq[0];
     const gauss = Math.sqrt(-2 * Math.log(1 - rnd())) * Math.cos(2 * Math.PI * rnd());
     const day = 1 + 0.012 * Math.max(-2, Math.min(2, gauss)); // forma del día
-    const vs = v10 * Math.pow(Math.max(400, Deq) / 10000, -k) * day, T = Deq / vs;
+    let vs = v10 * Math.pow(Math.max(400, Deq) / 10000, -k) * day;
+    if (wx) vs *= 1 - Weather.heatLoss(wx, Deq / vs);
+    const T = Deq / vs;
     const dt = Math.max(1, T / 4000), a = rnd() * 6.28, b = rnd() * 6.28, mult = STRATS[runner.strategy].mult;
-    const dist = [0], energy = [1];
+    const dist = [0], energy = [1], water = wx ? [0] : null, gap = wx ? wx.aid * 1000 : 0; // water: peso perdido, en %
+    let lost = 0, drunk = 0, next = gap || Infinity;
     let d = 0, t = 0, R = 1, finish = 0;
     while (d < D && dist.length < 40000) {
       const x = d / D * n, i = Math.min(n - 1, x | 0), left = eq[i] + (eq[i + 1] - eq[i]) * (x - i), g = gr[i];
@@ -41,17 +49,23 @@
       const sustain = Math.pow(Math.max(0, R) * Deq / Math.max(left, 1), 1 / (P - 1));
       const m = mult({ f: d / D, t, g });
       let e, v;
-      if (m === 0) { v = Math.min(1.6, vs * 0.75) / hillCost(g); e = 0.55; }
+      if (m === 0) { v = Math.min(1.6, vs * 0.75) / cost(i); e = 0.55; }
       else {
         e = Math.max(0.6, Math.min(1.22, sustain * m * (1 + 0.007 * Math.sin(t / 97 + a) + 0.006 * Math.sin(t / 41 + b))));
-        v = vs * e / hillCost(g);
+        v = vs * e / cost(i);
       }
+      if (wx) v *= (1 - Weather.dryLoss(wx, lost / Weather.KG * 100)) * (1 - Weather.fuelLoss(wx, t));
       const step = v * dt;
       if (d + step >= D) { finish = t + (D - d) / v; d = D; R = Math.max(0, R - Math.pow(e, P) * (finish - t) / T); }
       else { d += step; t += dt; R = Math.max(0, R - Math.pow(e, P) * dt / T); }
       dist.push(d); energy.push(R);
+      if (wx) {
+        lost += Weather.sweat(wx, v) * dt / 3600;
+        while (d >= next) { const sip = Math.min(Weather.SIP, Math.max(0, 0.8 * t / 3600 - drunk), lost); lost -= sip; drunk += sip; next += gap; } // nadie bebe más de 0,8 l/h
+        water.push(lost / Weather.KG * 100);
+      }
     }
-    return { dt, dist, energy, finish: finish || t };
+    return { dt, dist, energy, water, finish: finish || t };
   }
   function at(res, arr, t) {
     if (t >= res.finish) return arr[arr.length - 1];

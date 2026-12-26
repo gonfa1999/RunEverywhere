@@ -16,6 +16,8 @@ const RaceMap = (() => {
     map.addLayer({ id: 'route', type: 'line', source: 'route', layout, paint: { 'line-color': ['match', ['get', 'zone'], 'flat', css('--lilac'), 'fast', css('--violet'), orange], 'line-width': 3.5 } });
     map.addSource('kms', { type: 'geojson', data: none });
     map.addLayer({ id: 'kms', type: 'symbol', source: 'kms', layout: { 'text-field': ['get', 'k'], 'text-font': ['Noto Sans Bold'], 'text-size': 12, 'text-variable-anchor': ['left', 'right', 'top', 'bottom'], 'text-radial-offset': 0.8 }, paint: halo });
+    map.addSource('aid', { type: 'geojson', data: none });
+    map.addLayer({ id: 'aid', type: 'circle', source: 'aid', paint: { 'circle-radius': 5.5, 'circle-color': bg, 'circle-stroke-color': css('--violet'), 'circle-stroke-width': 3 } });
     // kind: 0 pelotón, 1 podio, 2 corredor seguido
     map.addSource('field', { type: 'geojson', data: none });
     const by = (a, b, c) => ['match', ['get', 'kind'], 1, b, 2, c, a];
@@ -23,7 +25,7 @@ const RaceMap = (() => {
     map.addLayer({ id: 'podium', type: 'symbol', source: 'field', filter: ['==', ['get', 'kind'], 1], layout: { 'text-field': ['get', 'label'], 'text-font': ['Noto Sans Bold'], 'text-size': 12, 'text-allow-overlap': true, 'text-ignore-placement': true, 'symbol-sort-key': ['get', 'z'] }, paint: { 'text-color': '#fff' } });
     map.addLayer({ id: 'followed', type: 'symbol', source: 'field', filter: ['==', ['get', 'kind'], 2], layout: { 'text-field': ['get', 'label'], 'text-font': ['Noto Sans Bold'], 'text-size': 14, 'text-anchor': 'bottom', 'text-offset': [0, -1], 'text-allow-overlap': true }, paint: halo });
   }
-  const run = (runners, course, seed) => runners.map((r, i) => ({ r, i, res: Sim.simulate(course, r, seed + i * 7919) }));
+  const run = (runners, course, seed, wx = null) => { if (wx?.wind) Course.headings(course); return runners.map((r, i) => ({ r, i, res: Sim.simulate(course, r, seed + i * 7919, wx) })); };
   const standings = (race, T) => race.map(x => ({ ...x, d: Sim.at(x.res, x.res.dist, T), en: Sim.at(x.res, x.res.energy, T), done: T >= x.res.finish }))
     .sort((a, b) => a.done && b.done ? a.res.finish - b.res.finish : b.done - a.done || b.d - a.d || a.i - b.i);
   const field = (st, course, follow = null) => ({ type: 'FeatureCollection', features: st.map((x, p) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: Course.along(course.coords, course.cum, x.d) },

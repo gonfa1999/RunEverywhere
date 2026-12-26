@@ -23,6 +23,8 @@ Antes de subir cambios en un `.js` o `.css`, ejecuta `node version.js`. Cambia l
 - `site.css` y `site.js`: colores, modo oscuro, menú superior, idioma y compartir.
 - `i18n.js`: textos en español e inglés. Los de «Sobre la página» están en `sobre.html`.
 - `course.js`: distancias, zonas de ritmo y carácter del recorrido.
+- `weather.js`: calor, viento y avituallamientos. El día de referencia (10 °C, sin viento, agua cada 5 km) no cambia ningún resultado, y así los enlaces antiguos dan lo mismo.
+- `gpx.js`: lee un GPX y lo reduce a un trazado de hasta 500 puntos que cabe en el enlace.
 - `racemap.js`: capas del mapa que comparten la portada y la herramienta.
 - `marathons.js`: trazados y altitudes de las cinco maratones.
 - `field.js`: sorteo del pelotón a partir de una semilla.
@@ -40,6 +42,12 @@ Antes de subir cambios en un `.js` o `.css`, ejecuta `node version.js`. Cambia l
 | Buscador | [Photon](https://photon.komoot.io), con [Open-Meteo](https://open-meteo.com) de reserva | Uso razonable; Open-Meteo, no comercial |
 
 Son servicios gratuitos pensados para poco tráfico. Si la web crece, habrá que contratar o alojar las rutas y el buscador.
+
+## Fuentes del clima
+
+- Calor: índice WBGT simplificado de la oficina meteorológica australiana. La pérdida de ritmo se ajusta a [Ely y otros (2007)](https://experts.umn.edu/en/publications/impact-of-weather-on-marathon-running-performance/) y [El Helou y otros (2012)](https://pmc.ncbi.nlm.nih.gov/articles/PMC3359364).
+- Viento: [da Silva y otros (2022)](https://pubmed.ncbi.nlm.nih.gov/35834628/), un 6,13 % más de gasto por cada 1 % del peso en contra. Que a la altura del corredor llegue la mitad del viento, y que empujar ayude la mitad de lo que frena, son aproximaciones propias.
+- Sudor: ajustado a las tablas para [18 °C](https://pmc.ncbi.nlm.nih.gov/articles/PMC2492017/table/tbl2) y [28 °C](https://pmc.ncbi.nlm.nih.gov/articles/PMC2492017/table/tbl3). El umbral del 2 % y su relación con el calor salen de [Kenefick](https://www.gssiweb.org/sports-science-exchange/article/sse-152-hydration-and-aerobic-performance-impact-of-environment). Lo que frena cada 1 % de más y el efecto de los hidratos son estimaciones propias.
 
 ## Datos de las maratones
 

@@ -21,6 +21,10 @@
     for (const v of prof) { if (v > ref + 2) { up += v - ref; ref = v; } else if (v < ref) ref = v; }
     return { coords, cum, length, step, grade, prof, up, hasEle };
   }
+  // Rumbo de cada tramo, [este, norte], para el viento. Un tramo con curvas cuenta solo lo que avanza.
+  function headings(c) {
+    return c.head ??= c.grade.map((_, i) => { const a = along(c.coords, c.cum, i * c.step), b = along(c.coords, c.cum, (i + 1) * c.step), x = (b[0] - a[0]) * 111320 * Math.cos(a[1] * rad) / c.step, y = (b[1] - a[1]) * 111320 / c.step, m = Math.max(1, Math.hypot(x, y)); return [x / m, y / m]; });
+  }
   // El trazado de una maratón sigue el eje de las calles: se ajusta a la distancia oficial.
   function fromPreset(m) { const c = cumulate(m.coords), f = 42195 / c.at(-1); return make(m.coords, c.map(d => d * f), m.ele, true); }
 
@@ -50,6 +54,6 @@
     const k = Math.cos(c[0][1] * rad), xs = c.map(q => q[0] * k), ys = c.map(q => -q[1]), x0 = Math.min(...xs), y0 = Math.min(...ys), w = Math.max(...xs) - x0, h = Math.max(...ys) - y0, s = Math.min((W - 2 * p) / w, (H - 2 * p) / h);
     return `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true"><path d="M${xs.map((x, i) => ((W - w * s) / 2 + (x - x0) * s).toFixed(1) + ' ' + ((H - h * s) / 2 + (ys[i] - y0) * s).toFixed(1)).join('L')}"/></svg>`;
   }
-  const Course = { hav, cumulate, along, make, fromPreset, zones, character, slice, shape };
+  const Course = { hav, cumulate, along, make, headings, fromPreset, zones, character, slice, shape };
   if (typeof module !== 'undefined') module.exports = Course; else root.Course = Course;
 })(typeof window !== 'undefined' ? window : globalThis);

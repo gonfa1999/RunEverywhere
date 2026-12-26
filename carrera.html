@@ -8,15 +8,15 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.0/dist/maplibre-gl.css" integrity="sha384-uTttxo/aOKbdE5RlD/SPzSDoDmNvGlUYPjONi2MN/b7c9HPSvW07OIuyP7uL6jxK" crossorigin="anonymous">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M7 25c0-9 18-5 18-13a6 6 0 0 0-12 0' fill='none' stroke='%23e65100' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="site.css?v=bcc160636d">
-<script src="i18n.js?v=bcc160636d"></script>
-<script src="site.js?v=bcc160636d"></script>
+<link rel="stylesheet" href="site.css?v=bbfbc915af">
+<script src="i18n.js?v=bbfbc915af"></script>
+<script src="site.js?v=bbfbc915af"></script>
 <style>
 html,body{height:100%}
 h2,h3{margin:0;font-size:15px;font-weight:600}
 .app{display:grid;grid-template:minmax(0,1fr) auto/392px minmax(0,1fr);height:calc(100dvh - 64px)}
 .panel{grid-row:1/3;display:flex;flex-direction:column;border-right:1px solid var(--rule)}
-.tabs{display:flex;gap:24px;padding:0 24px;border-bottom:1px solid var(--rule)}
+.tabs{display:flex;gap:20px;padding:0 24px;border-bottom:1px solid var(--rule)}
 .tabs button{min-height:52px;padding:2px 0 0;border:0;border-bottom:3px solid transparent;background:none;color:var(--soft);font-weight:600}
 .tabs button:hover:enabled{color:var(--ink)}.tabs button:disabled{color:var(--off);cursor:not-allowed}
 .tabs [aria-selected=true]{color:var(--ink);border-color:var(--orange)}
@@ -71,7 +71,7 @@ input[aria-invalid=true]{border-color:var(--bad);background:var(--bad-bg)}
 .over>*{pointer-events:auto}
 .search{position:relative;width:min(340px,100%)}
 .search input,.over .seg{border-color:var(--edge)}
-.search ul{position:absolute;left:0;right:0;list-style:none;margin:4px 0 0;padding:4px 0;border:1px solid var(--rule);border-radius:6px;background:var(--bg);box-shadow:0 8px 24px #00000040}
+.search ul{position:absolute;z-index:4;left:0;right:0;list-style:none;margin:4px 0 0;padding:4px 0;border:1px solid var(--rule);border-radius:6px;background:var(--bg);box-shadow:0 8px 24px #00000040}
 .search li button{width:100%;min-height:48px;padding:6px 12px;border:0;background:none;text-align:left}
 .search li button:hover{background:var(--lilac-soft)}.search li small{display:block;color:var(--soft)}.search li p{padding:10px 12px}
 .over .seg{flex:none;height:46px}.over .seg label{flex:none;padding:0 16px}
@@ -97,6 +97,7 @@ input[aria-invalid=true]{border-color:var(--bad);background:var(--bad-bg)}
  html,body{height:auto}
  .app{grid-template:52dvh auto auto/minmax(0,1fr);height:auto}
  .mapbox{grid-row:1;position:sticky;top:56px;z-index:5}.dock{grid-row:2;padding:12px 16px}.panel{grid-row:3;border:0;border-top:1px solid var(--rule)}.body{overflow:visible}
+  .tabs{gap:clamp(8px,3.6vw,20px)}
  .pad,.tabs,.list li>button,.races button,.form,.me{padding-left:16px;padding-right:16px}
  .me{position:static}.play{flex-wrap:wrap;gap:8px 12px}.play input{order:5;flex-basis:100%}#prof{height:64px}
  .over{top:10px;left:10px}
@@ -108,6 +109,11 @@ input[aria-invalid=true]{border-color:var(--bad);background:var(--bad-bg)}
 .z-slow{background:var(--orange)}.z-flat{background:var(--lilac)}.z-fast{background:var(--violet)}
 .key{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px}.key span::before{content:"";display:inline-block;width:10px;height:10px;margin-right:6px;background:var(--c)}
 .char dl{display:grid;grid-template-columns:1fr auto;gap:4px 12px;margin:0;font-size:14px}.char dt{color:var(--soft)}.char dd{margin:0;font-weight:600}
+.range{display:grid;grid-template-columns:1fr auto;gap:0 12px;font-size:14px;font-weight:600}.range input{grid-column:1/3;width:100%;min-height:36px;margin:0;accent-color:var(--cta)}.range output{font-weight:500}
+.windy{display:grid;grid-template-columns:1fr 44px;gap:12px;align-items:end}.arrow{display:grid;place-items:center;height:44px;color:var(--violet)}
+.effect{display:grid;grid-template-columns:1fr auto;gap:6px 0;margin:0;font-size:14px}.effect dt{color:var(--soft)}.effect dd{margin:0;font-weight:600;text-align:right}.effect .sum{padding-top:8px;border-top:1px solid var(--rule);color:var(--ink);font-weight:600}
+.sky{position:absolute;left:0;top:100%;margin-top:10px;display:flex;gap:8px;align-items:center;padding:6px 12px;border:1px solid var(--edge);border-radius:6px;background:var(--bg);font-size:14px;font-weight:600;pointer-events:none}.sky svg{color:var(--violet)}
+.dropping .mapbox::after{content:"";position:absolute;inset:0;z-index:6;border:4px solid var(--orange);pointer-events:none}
 .check{display:flex;gap:10px;align-items:center;min-height:44px;font-size:14px;cursor:pointer}.check input{width:20px;height:20px;accent-color:var(--cta)}
 :root[data-theme=dark] :is(.maplibregl-ctrl-group,.maplibregl-ctrl-attrib,.maplibregl-ctrl-scale){background:var(--bg);color:var(--ink)}
 :root[data-theme=dark] .maplibregl-ctrl-attrib a{color:var(--ink)}
@@ -120,12 +126,14 @@ input[aria-invalid=true]{border-color:var(--bad);background:var(--bad-bg)}
  <main class="panel">
   <div class="tabs" role="tablist">
    <button role="tab" data-tab="route" id="t-route" aria-controls="p-route" data-t="tabRoute">Recorrido</button>
+   <button role="tab" data-tab="sky" id="t-sky" aria-controls="p-sky" data-t="tabSky">Clima</button>
    <button role="tab" data-tab="field" id="t-field" aria-controls="p-field" data-t="tabField">Corredores</button>
    <button role="tab" data-tab="race" id="t-race" aria-controls="p-race" data-t="tabRace">Clasificación</button>
   </div>
   <div class="body">
    <section id="p-route" role="tabpanel" aria-labelledby="t-route">
     <ul class="races" id="races"></ul>
+    <input type="file" id="file" data-t-aria-label="importGpx" hidden>
     <div class="pad stack" id="own" hidden>
      <div><label class="lab" for="title" data-t="raceNameLabel">Nombre de la carrera</label><input type="text" id="title" maxlength="60" data-t-placeholder="myrace"></div>
      <p class="muted" data-t="howto">Toca el mapa para añadir puntos y arrástralos para moverlos. Toca un punto para quitarlo, o la línea para insertar uno en medio.</p>
@@ -134,7 +142,19 @@ input[aria-invalid=true]{border-color:var(--bad);background:var(--bad-bg)}
      <fieldset><legend data-t="kind">Tipo de recorrido</legend><div class="seg"><label><input type="radio" name="kind" value="loop"><span data-t="loop">Circuito</span></label><label><input type="radio" name="kind" value="one"><span data-t="one">Solo ida</span></label><label><input type="radio" name="kind" value="back"><span data-t="back">Ida y vuelta</span></label></div></fieldset>
      <div id="lapbox"><label class="lab" for="laps" data-t="laps">Vueltas</label><input type="number" id="laps" min="1" max="50" step="1" style="width:96px"></div>
     </div>
-    <div class="pad stack"><div class="note" id="note" role="status" hidden></div><div class="char" id="char" hidden></div><label class="check" id="zonebox"><input type="checkbox" id="zonemap"><span data-t="zonesOnMap"></span></label><div class="row"><button class="btn" id="gpx" data-t="gpx">Descargar GPX</button></div></div>
+    <div class="pad stack"><div class="note" id="note" role="status" hidden></div><p class="muted" id="trackinfo" hidden></p><div class="char" id="char" hidden></div><label class="check" id="zonebox"><input type="checkbox" id="zonemap"><span data-t="zonesOnMap"></span></label><div class="row"><button class="btn" id="gpx" data-t="gpx">Descargar GPX</button></div></div>
+   </section>
+   <section id="p-sky" role="tabpanel" aria-labelledby="t-sky" hidden>
+    <div class="pad stack">
+     <div class="seg" role="radiogroup" data-t-aria-label="skyQuick"><label><input type="radio" name="quick" value="ref"><span data-t="skyRef"></span></label><label><input type="radio" name="quick" value="hot"><span data-t="skyHot"></span></label><label><input type="radio" name="quick" value="windy"><span data-t="skyWindy"></span></label></div>
+     <label class="range"><span data-t="temp"></span><output id="o-temp"></output><input type="range" id="w-temp" min="0" max="40"></label>
+     <label class="range"><span data-t="hum"></span><output id="o-hum"></output><input type="range" id="w-hum" min="10" max="100" step="5"></label>
+     <label class="range"><span data-t="wind"></span><output id="o-wind"></output><input type="range" id="w-wind" min="0" max="60"></label>
+     <div class="windy" id="windy"><div><label class="lab" for="w-from" data-t="windFrom"></label><select id="w-from"></select></div><span class="arrow" id="arrow"></span></div>
+     <div><label class="lab" for="w-aid" data-t="aid"></label><select id="w-aid"></select></div>
+     <p class="muted" data-t="aidHelp"></p>
+    </div>
+    <div class="pad" id="effect" aria-live="polite" hidden></div>
    </section>
    <section id="p-field" role="tabpanel" aria-labelledby="t-field" hidden>
     <div class="pad stack">
@@ -160,6 +180,7 @@ input[aria-invalid=true]{border-color:var(--bad);background:var(--bad-bg)}
   <div class="over">
    <form class="search" id="search" role="search"><input type="search" id="q" data-t-placeholder="search" data-t-aria-label="searchLabel" autocomplete="off"><ul id="hits" hidden></ul></form>
    <div class="seg" role="radiogroup" data-t-aria-label="mapType"><label><input type="radio" name="base" value="map" checked><span data-t="map">Mapa</span></label><label><input type="radio" name="base" value="sat"><span data-t="sat">Satélite</span></label></div>
+   <div class="sky" id="sky" hidden></div>
   </div>
  </div>
  <div class="dock">
@@ -173,12 +194,14 @@ input[aria-invalid=true]{border-color:var(--bad);background:var(--bad-bg)}
  </div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.0/dist/maplibre-gl.js" integrity="sha384-5+cfbwT0iiub6VsQAdn6yz16nr6sDiQoHx6tm4O8OVYXHYOxcffFmCJBL0dgdvGp" crossorigin="anonymous"></script>
-<script src="marathons.js?v=bcc160636d"></script>
-<script src="sim.js?v=bcc160636d"></script>
-<script src="course.js?v=bcc160636d"></script>
-<script src="field.js?v=bcc160636d"></script>
-<script src="share.js?v=bcc160636d"></script>
-<script src="racemap.js?v=bcc160636d"></script>
-<script src="app.js?v=bcc160636d"></script>
+<script src="marathons.js?v=bbfbc915af"></script>
+<script src="weather.js?v=bbfbc915af"></script>
+<script src="sim.js?v=bbfbc915af"></script>
+<script src="course.js?v=bbfbc915af"></script>
+<script src="field.js?v=bbfbc915af"></script>
+<script src="gpx.js?v=bbfbc915af"></script>
+<script src="share.js?v=bbfbc915af"></script>
+<script src="racemap.js?v=bbfbc915af"></script>
+<script src="app.js?v=bbfbc915af"></script>
 </body>
 </html>
