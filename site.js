@@ -36,7 +36,7 @@ const Site = (() => {
         <span class="tools"><span class="langs"><button data-setlang="es" lang="es" aria-label="Español">ES</button><button data-setlang="en" lang="en" aria-label="English">EN</button></span><button id="theme">${ICON}</button></span>
         <input type="text" id="link" data-t-aria-label="share.link" readonly hidden>
       </nav>
-      ${page === 'race' ? '<button class="go" id="go" data-t="nav.go"></button>' : '<a class="go" href="carrera.html?salida" data-t="nav.go"></a>'}
+      ${page === 'race' ? '<button class="go" id="go" data-t="nav.go"></button>' : ''}
       <button id="burger" aria-expanded="false" aria-controls="menu" data-t-aria-label="nav.menu"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
     </header>`);
     const $ = id => document.getElementById(id), menu = open => { document.querySelector('.bar').classList.toggle('open', open); $('burger').setAttribute('aria-expanded', open); };

@@ -15,7 +15,7 @@ let replay = !!linked; // la primera salida de una carrera compartida repite el 
 if (linked) S = linked;
 else try { S = Share.clean(JSON.parse(localStorage.getItem(KEY))) || S; } catch { /* sin datos guardados */ }
 if (S.title === 'Mi carrera') S.title = '';
-const query = new URLSearchParams(location.search), autostart = query.has('salida');
+const query = new URLSearchParams(location.search);
 if (!linked && MARATHONS.some(m => m.id === query.get('m'))) S.preset = query.get('m');
 if (!linked && query.has('crear')) S.preset = null;
 if (location.search) history.replaceState(null, '', location.pathname + location.hash);
@@ -136,7 +136,7 @@ async function footRoute(pts, id) {
 async function build() {
   const id = ++job; race = null; stop(); base = course = lap = null; save(); note(''); syncRoute();
   const m = preset();
-  if (m) { course = lap = Course.fromPreset(m); base = { coords: m.coords, cum: course.cum, legs: [] }; drawRoute(); refresh(); return started(); }
+  if (m) { course = lap = Course.fromPreset(m); base = { coords: m.coords, cum: course.cum, legs: [] }; drawRoute(); return refresh(); }
   if (S.preset === 'gpx') return buildTrack(id);
   const pts = S.kind === 'loop' && S.pts.length > 1 ? [...S.pts, S.pts[0]] : S.pts;
   if (pts.length < 2) { drawRoute(); return refresh(); }
@@ -156,7 +156,7 @@ async function build() {
   try { ele = await elevation(base); } catch { ele = null; }
   if (id !== job) return;
   if (!ele && !msg) note(t('noEle'), true);
-  compose(ele); drawRoute(); refresh(); started();
+  compose(ele); drawRoute(); refresh();
 }
 async function buildTrack(id) {
   const o = Gpx.open(S.track); base = { coords: o.coords, cum: o.cum, legs: [] };
@@ -167,12 +167,9 @@ async function buildTrack(id) {
     if (id !== job) return; if (!ele) note(t('noEle'), true);
   }
   course = lap = Course.make(o.coords, o.cum, ele || level(o.cum), !!ele);
-  drawRoute(); refresh(); started();
+  drawRoute(); refresh();
 }
 const level = cum => Array(Math.max(8, Math.min(1500, Math.round(cum.at(-1) / 20))) + 1).fill(0); // sin altitudes, todo llano
-/* «Dar la salida» desde otra página trae hasta aquí y arranca en cuanto hay recorrido. */
-let pending = autostart;
-function started() { if (pending && course) { pending = false; launch(); } }
 function pack({ coords, legs }) {
   const cum = cumulate(coords), tot = legs.reduce((a, b) => a + b, 0) || 1, f = cum.at(-1) / tot; let s = 0;
   return { coords, cum, legs: legs.map(l => s += l * f) };
