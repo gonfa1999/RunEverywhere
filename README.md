@@ -13,6 +13,8 @@ python3 -m http.server 8000   # y abre http://localhost:8000
 node --test                   # pruebas del modelo de carrera y de los enlaces
 ```
 
+Antes de subir cambios en un `.js` o `.css`, ejecuta `node version.js`. Cambia la versión con la que las páginas piden sus archivos, para que ningún navegador use uno antiguo de su caché.
+
 ## Archivos
 
 - `index.html` y `home.js`: portada, con una carrera de ejemplo en marcha.

@@ -59,3 +59,7 @@ test('una cuesta constante es toda zona lenta', () => {
   const c = Course.make([[0, 0], [0, 0.09]], [0, 10000], Array.from({ length: 101 }, (_, i) => i * 5), true);
   assert.deepEqual(Course.zones(c).map(z => z.zone), ['slow']); assert.equal(Course.character(c).type, 'mountain');
 });
+
+test('las páginas cargan la versión actual de los archivos', () => {
+  for (const p of require('../version.js')()) assert.ok(p.html === p.next, `${p.file}: ejecuta «node version.js»`);
+});

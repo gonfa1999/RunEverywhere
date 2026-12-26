@@ -7,9 +7,9 @@
 <meta name="description" content="Cómo funciona RunEverywhere: el trazado, el modelo de carrera, las zonas de ritmo y los datos.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M7 25c0-9 18-5 18-13a6 6 0 0 0-12 0' fill='none' stroke='%23e65100' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="site.css">
-<script src="i18n.js"></script>
-<script src="site.js"></script>
+<link rel="stylesheet" href="site.css?v=bcc160636d">
+<script src="i18n.js?v=bcc160636d"></script>
+<script src="site.js?v=bcc160636d"></script>
 <style>
 html{scroll-padding-top:88px}
 .doc{display:grid;grid-template-columns:250px minmax(0,720px);gap:72px;padding:56px 0 88px}
@@ -76,10 +76,10 @@ dl{display:grid;grid-template-columns:170px 1fr;gap:12px 20px;margin:20px 0 0;pa
 </article>
 </main>
 <footer class="foot"><span>RunEverywhere</span><span><span data-lang="es">Mapa © OpenStreetMap, OpenMapTiles y OpenFreeMap. Trazados no oficiales.</span><span data-lang="en">Map © OpenStreetMap, OpenMapTiles and OpenFreeMap. Unofficial courses.</span></span><a href="https://github.com/gonfa1999/RunEverywhere"><span data-lang="es">Código en GitHub</span><span data-lang="en">Code on GitHub</span></a></footer>
-<script src="sim.js"></script>
-<script src="course.js"></script>
-<script src="racemap.js"></script>
-<script src="chart.js"></script>
+<script src="sim.js?v=bcc160636d"></script>
+<script src="course.js?v=bcc160636d"></script>
+<script src="racemap.js?v=bcc160636d"></script>
+<script src="chart.js?v=bcc160636d"></script>
 <script>
 StrategyChart.mount(document.getElementById('chart'));
 { const g = [-6, -4, -2, 0, 2, 4, 6], p = g.map(x => 300 * Sim.hillCost(x / 100)), max = Math.max(...p);
