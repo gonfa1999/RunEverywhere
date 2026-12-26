@@ -2,6 +2,8 @@
 
 Traza una carrera en cualquier lugar del mundo y mira cómo la corren entre 100 y 500 corredores simulados, cada uno con su ritmo, su fondo y su estrategia. Incluye las cinco maratones con más llegados en 2026: Nueva York, Londres, París, Chicago y Berlín.
 
+Web: https://gonfa1999.github.io/RunEverywhere/
+
 ## Probarla
 
 Es una web estática, sin compilación ni claves:
