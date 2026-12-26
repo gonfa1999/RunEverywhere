@@ -39,3 +39,23 @@ test('el sorteo es estable y ampliar el pelotón conserva a los que ya estaban',
   assert.deepEqual(b.slice(0, 100), a); assert.notDeepEqual(Field.make(100, 'mix', 5), a);
   assert.ok(b.every(r => r.pace >= 170 && r.pace <= 450));
 });
+const Course = require('../course.js'), fs = require('node:fs'), vm = require('node:vm'), path = require('node:path');
+const load = (file, name) => vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', file), 'utf8') + ';' + name);
+test('español e inglés tienen los mismos textos y huecos', () => {
+  const I = load('i18n.js', 'I18N'), gaps = s => (s.match(/\{\w+\}/g) || []).sort().join();
+  assert.deepEqual(Object.keys(I.es).sort().join(), Object.keys(I.en).sort().join());
+  for (const k in I.es) assert.equal(gaps(I.es[k]), gaps(I.en[k]), k);
+});
+test('las maratones miden 42,195 km y las zonas cubren todo el recorrido', () => {
+  const type = {};
+  for (const m of load('marathons.js', 'MARATHONS')) {
+    const c = Course.fromPreset(m), z = Course.zones(c), k = Course.character(c); type[m.id] = k.type;
+    assert.ok(Math.abs(c.length - 42195) < 0.01); assert.equal(z[0].from, 0); assert.ok(Math.abs(z.at(-1).to - c.length) < 0.01);
+    z.forEach((x, i) => i && assert.equal(x.from, z[i - 1].to)); assert.ok(Math.abs(k.slow + k.flat + k.fast - 1) < 1e-9);
+  }
+  assert.deepEqual([type.berlin, type.chicago, type.nyc], ['flat', 'flat', 'rolling']);
+});
+test('una cuesta constante es toda zona lenta', () => {
+  const c = Course.make([[0, 0], [0, 0.09]], [0, 10000], Array.from({ length: 101 }, (_, i) => i * 5), true);
+  assert.deepEqual(Course.zones(c).map(z => z.zone), ['slow']); assert.equal(Course.character(c).type, 'mountain');
+});

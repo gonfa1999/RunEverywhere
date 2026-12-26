@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RunEverywhere</title>
+<meta name="description" content="Traza una carrera en cualquier lugar del mundo y mira cómo la corren participantes simulados con distintos ritmos y estrategias.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.0/dist/maplibre-gl.css" integrity="sha384-uTttxo/aOKbdE5RlD/SPzSDoDmNvGlUYPjONi2MN/b7c9HPSvW07OIuyP7uL6jxK" crossorigin="anonymous">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M7 25c0-9 18-5 18-13a6 6 0 0 0-12 0' fill='none' stroke='%23e65100' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="site.css">
+<script src="i18n.js"></script>
+<script src="site.js"></script>
+<style>
+html,body{height:100%}
+h2,h3{margin:0;font-size:15px;font-weight:600}
+.app{display:grid;grid-template:minmax(0,1fr) auto/392px minmax(0,1fr);height:calc(100dvh - 64px)}
+.panel{grid-row:1/3;display:flex;flex-direction:column;border-right:1px solid var(--rule)}
+.tabs{display:flex;gap:24px;padding:0 24px;border-bottom:1px solid var(--rule)}
+.tabs button{min-height:52px;padding:2px 0 0;border:0;border-bottom:3px solid transparent;background:none;color:var(--soft);font-weight:600}
+.tabs button:hover:enabled{color:var(--ink)}.tabs button:disabled{color:var(--off);cursor:not-allowed}
+.tabs [aria-selected=true]{color:var(--ink);border-color:var(--orange)}
+.body{flex:1;overflow-y:auto}
+.pad{padding:20px 24px}.pad+.pad{border-top:1px solid var(--rule)}
+.races{list-style:none;margin:0;padding:8px 0}
+.races button{display:grid;grid-template-columns:64px 1fr auto;gap:16px;align-items:center;width:100%;min-height:72px;padding:8px 24px;border:0;background:none;text-align:left}
+.races button:hover{background:var(--lilac-soft)}
+.races [aria-pressed=true]{background:var(--lilac-soft);box-shadow:inset 3px 0 var(--orange)}
+.races svg{width:64px;height:52px;fill:none;stroke:var(--lilac);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}
+.races [aria-pressed=true] svg{stroke:var(--orange)}
+.races b{display:block;font-size:16px;font-weight:600}
+.races span span{color:var(--soft);font-size:14px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.stack{display:grid;gap:18px}
+fieldset{margin:0;padding:0;border:0}
+legend,.lab{display:block;padding:0;margin-bottom:6px;font-size:14px;font-weight:600}
+.seg{display:flex;border:1px solid var(--rule);border-radius:6px;overflow:hidden;background:var(--bg)}
+.seg label{flex:1;position:relative;display:grid;place-items:center;min-height:44px;padding:0 12px;text-align:center;font-size:14px;font-weight:500;cursor:pointer}
+.seg label+label{border-left:1px solid var(--rule)}
+.seg label:hover{background:var(--lilac-soft)}
+.seg input{position:absolute;opacity:0}
+.seg label:has(:checked){background:var(--lilac);font-weight:600}
+.seg label:has(:focus-visible){outline:2px solid var(--violet);outline-offset:-2px}
+input:is([type=number],[type=text],[type=search]),select{width:100%;min-height:44px;padding:0 12px;border:1px solid var(--rule);border-radius:6px;background:var(--bg);font-size:16px}
+input[aria-invalid=true]{border-color:var(--bad);background:var(--bad-bg)}
+.note{padding:12px;border-radius:6px;background:var(--warn);font-size:14px}
+.note button{border:0;background:none;padding:0;text-decoration:underline;font-weight:600}
+.list{list-style:none;margin:0;padding:0}
+.list>li{border-bottom:1px solid var(--rule)}
+.list li>button{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;min-height:56px;padding:8px 24px;border:0;background:none;text-align:left}
+.list li>button:hover{background:var(--lilac-soft)}
+.list [aria-pressed=true],.list [aria-expanded=true]{background:var(--lilac-soft)}
+.list .n{color:var(--soft);font-weight:500}
+.list .top .n{color:var(--orange);font-weight:700}
+.list b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.list small{display:block;color:var(--soft);font-size:13px}
+.list .t{text-align:right;font-weight:600}.list .t small{font-weight:400}
+.form{display:grid;grid-template-columns:88px 1fr;gap:12px;padding:4px 24px 18px;background:var(--lilac-soft)}
+.form label{font-size:13px;color:var(--soft)}.form :is(input,select){color:var(--ink)}
+.form .wide{grid-column:1/3}
+.me{position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 24px;background:var(--bg);border-bottom:1px solid var(--rule)}
+.me strong{display:block;font-size:18px;letter-spacing:-.01em}
+.splits div{display:grid;grid-template-columns:56px 1fr 40px;gap:10px;align-items:center;font-size:14px;line-height:1.7}
+.splits i{display:block;height:8px;background:var(--lilac)}
+.splits h2{margin-bottom:8px}
+.energy{height:8px;margin:4px 0 16px;background:var(--rule)}.energy i{display:block;height:100%;background:var(--orange)}
+.mapbox{position:relative}
+#map{position:absolute;inset:0;background:var(--lilac-soft);font:inherit}
+#map.draw .maplibregl-canvas-container{cursor:crosshair}
+.over{position:absolute;z-index:3;top:16px;left:16px;right:60px;display:flex;justify-content:space-between;gap:12px;pointer-events:none}
+.over>*{pointer-events:auto}
+.search{position:relative;width:min(340px,100%)}
+.search input,.over .seg{border-color:var(--edge)}
+.search ul{position:absolute;left:0;right:0;list-style:none;margin:4px 0 0;padding:4px 0;border:1px solid var(--rule);border-radius:6px;background:var(--bg);box-shadow:0 8px 24px #00000040}
+.search li button{width:100%;min-height:48px;padding:6px 12px;border:0;background:none;text-align:left}
+.search li button:hover{background:var(--lilac-soft)}.search li small{display:block;color:var(--soft)}.search li p{padding:10px 12px}
+.over .seg{flex:none;height:46px}.over .seg label{flex:none;padding:0 16px}
+.maplibregl-ctrl-attrib{font-size:12px}
+.wp{display:grid;place-items:center;width:26px;height:26px;padding:0;border:2px solid var(--orange);border-radius:50%;background:var(--bg);color:var(--ink);font-size:13px;font-weight:700;cursor:grab}
+.wp.start{background:var(--orange);color:#fff}
+.dock{border-top:1px solid var(--rule);padding:14px 24px 12px}
+.facts{display:flex;flex-wrap:wrap;gap:4px 28px;align-items:baseline;margin-bottom:8px}
+.facts h2{margin-right:auto;font-size:20px;font-weight:700;letter-spacing:-.02em}
+.facts span{color:var(--soft)}.facts b{color:var(--ink);font-weight:600}
+.play{display:flex;gap:16px;align-items:center;margin-bottom:4px}
+.play .btn{min-width:92px}
+.clock{min-width:104px;font-size:26px;font-weight:700;letter-spacing:-.02em}
+.play input{flex:1;min-height:44px;accent-color:var(--orange)}
+.play select{width:auto}
+#prof{display:block;width:100%;height:84px}
+#prof text{font:13px "Libre Franklin",sans-serif;fill:var(--soft)}
+.maplibregl-ctrl-group:not(:empty){box-shadow:none!important;border:1px solid var(--edge);border-radius:6px}
+.maplibregl-ctrl-group button{width:40px!important;height:40px!important}
+.maplibregl-ctrl-top-right .maplibregl-ctrl{margin:16px 12px 0 0}
+@media(max-width:1000px){.over{flex-direction:column;align-items:flex-start}}
+@media(max-width:820px){
+ html,body{height:auto}
+ .app{grid-template:52dvh auto auto/minmax(0,1fr);height:auto}
+ .mapbox{grid-row:1;position:sticky;top:56px;z-index:5}.dock{grid-row:2;padding:12px 16px}.panel{grid-row:3;border:0;border-top:1px solid var(--rule)}.body{overflow:visible}
+ .pad,.tabs,.list li>button,.races button,.form,.me{padding-left:16px;padding-right:16px}
+ .me{position:static}.play{flex-wrap:wrap;gap:8px 12px}.play input{order:5;flex-basis:100%}#prof{height:64px}
+ .over{top:10px;left:10px}
+}
+.wp{color:var(--ink)}
+.char{display:grid;gap:10px}
+.char strong{font-size:20px;letter-spacing:-.02em}
+.zones{display:flex;height:10px;gap:2px}.zones i{min-width:2px}
+.z-slow{background:var(--orange)}.z-flat{background:var(--lilac)}.z-fast{background:var(--violet)}
+.key{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px}.key span::before{content:"";display:inline-block;width:10px;height:10px;margin-right:6px;background:var(--c)}
+.char dl{display:grid;grid-template-columns:1fr auto;gap:4px 12px;margin:0;font-size:14px}.char dt{color:var(--soft)}.char dd{margin:0;font-weight:600}
+.check{display:flex;gap:10px;align-items:center;min-height:44px;font-size:14px;cursor:pointer}.check input{width:20px;height:20px;accent-color:var(--cta)}
+:root[data-theme=dark] :is(.maplibregl-ctrl-group,.maplibregl-ctrl-attrib,.maplibregl-ctrl-scale){background:var(--bg);color:var(--ink)}
+:root[data-theme=dark] .maplibregl-ctrl-attrib a{color:var(--ink)}
+:root[data-theme=dark] :is(.maplibregl-ctrl-icon,.maplibregl-ctrl-attrib-button){filter:invert(1)}
+</style>
+</head>
+<body data-page="race">
+<script>Site.header()</script>
+<div class="app">
+ <main class="panel">
+  <div class="tabs" role="tablist">
+   <button role="tab" data-tab="route" id="t-route" aria-controls="p-route" data-t="tabRoute">Recorrido</button>
+   <button role="tab" data-tab="field" id="t-field" aria-controls="p-field" data-t="tabField">Corredores</button>
+   <button role="tab" data-tab="race" id="t-race" aria-controls="p-race" data-t="tabRace">Clasificación</button>
+  </div>
+  <div class="body">
+   <section id="p-route" role="tabpanel" aria-labelledby="t-route">
+    <ul class="races" id="races"></ul>
+    <div class="pad stack" id="own" hidden>
+     <div><label class="lab" for="title" data-t="raceNameLabel">Nombre de la carrera</label><input type="text" id="title" maxlength="60" data-t-placeholder="myrace"></div>
+     <p class="muted" data-t="howto">Toca el mapa para añadir puntos y arrástralos para moverlos. Toca un punto para quitarlo, o la línea para insertar uno en medio.</p>
+     <div class="row"><button class="btn" id="undo" data-t="undo">Deshacer</button><button class="btn" id="clear" data-t="clear">Borrar todo</button></div>
+     <fieldset><legend data-t="between">Entre puntos</legend><div class="seg"><label><input type="radio" name="mode" value="foot"><span data-t="foot">Calles y caminos</span></label><label><input type="radio" name="mode" value="line"><span data-t="straight">Línea recta</span></label></div></fieldset>
+     <fieldset><legend data-t="kind">Tipo de recorrido</legend><div class="seg"><label><input type="radio" name="kind" value="loop"><span data-t="loop">Circuito</span></label><label><input type="radio" name="kind" value="one"><span data-t="one">Solo ida</span></label><label><input type="radio" name="kind" value="back"><span data-t="back">Ida y vuelta</span></label></div></fieldset>
+     <div id="lapbox"><label class="lab" for="laps" data-t="laps">Vueltas</label><input type="number" id="laps" min="1" max="50" step="1" style="width:96px"></div>
+    </div>
+    <div class="pad stack"><div class="note" id="note" role="status" hidden></div><div class="char" id="char" hidden></div><label class="check" id="zonebox"><input type="checkbox" id="zonemap"><span data-t="zonesOnMap"></span></label><div class="row"><button class="btn" id="gpx" data-t="gpx">Descargar GPX</button></div></div>
+   </section>
+   <section id="p-field" role="tabpanel" aria-labelledby="t-field" hidden>
+    <div class="pad stack">
+     <div class="row" style="align-items:end;flex-wrap:nowrap">
+      <div style="flex:0 0 96px"><label class="lab" for="n" data-t="count">Corredores</label><input type="number" id="n" min="100" max="500"></div>
+      <div style="flex:1"><label class="lab" for="level" data-t="level">Nivel</label><select id="level"></select></div>
+      <button class="btn" id="gen" data-t="draw">Sortear</button>
+     </div>
+     <p class="muted" data-t="fieldHelp">Entre 100 y 500. El ritmo es el que cada uno aguanta en 10 km llanos: en una maratón irá más lento. Toca a un corredor para cambiarlo.</p>
+     <input type="search" id="filter" data-t-placeholder="filter" data-t-aria-label="filter">
+    </div>
+    <ul class="list" id="runners" style="border-top:1px solid var(--rule)"></ul>
+   </section>
+   <section id="p-race" role="tabpanel" aria-labelledby="t-race" hidden>
+    <div class="me"><div id="mine"></div><button class="btn" id="followme"></button></div>
+    <div id="splits" class="splits pad" hidden></div>
+    <ol class="list" id="rank"></ol>
+   </section>
+  </div>
+ </main>
+ <div class="mapbox">
+  <div id="map" role="application" data-t-aria-label="mapLabel"></div>
+  <div class="over">
+   <form class="search" id="search" role="search"><input type="search" id="q" data-t-placeholder="search" data-t-aria-label="searchLabel" autocomplete="off"><ul id="hits" hidden></ul></form>
+   <div class="seg" role="radiogroup" data-t-aria-label="mapType"><label><input type="radio" name="base" value="map" checked><span data-t="map">Mapa</span></label><label><input type="radio" name="base" value="sat"><span data-t="sat">Satélite</span></label></div>
+  </div>
+ </div>
+ <div class="dock">
+  <div class="facts" id="facts"><h2 id="name"></h2><span id="why"></span><span id="f-dist"></span><span id="f-up"></span></div>
+  <div class="play" id="play" hidden>
+   <button class="btn" id="pp">Pausa</button><span class="clock" id="clock">0:00</span>
+   <input type="range" id="scrub" min="0" max="1000" value="0" data-t-aria-label="moment">
+   <select id="speed" data-t-aria-label="speed"></select>
+  </div>
+  <svg id="prof" role="img" data-t-aria-label="profLabel"></svg>
+ </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.0/dist/maplibre-gl.js" integrity="sha384-5+cfbwT0iiub6VsQAdn6yz16nr6sDiQoHx6tm4O8OVYXHYOxcffFmCJBL0dgdvGp" crossorigin="anonymous"></script>
+<script src="marathons.js"></script>
+<script src="sim.js"></script>
+<script src="course.js"></script>
+<script src="field.js"></script>
+<script src="share.js"></script>
+<script src="racemap.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,6 +1,6 @@
 # RunEverywhere
 
-Traza una carrera en cualquier lugar del mundo y mira cómo la corren entre 100 y 500 corredores simulados, cada uno con su ritmo, su fondo y su estrategia. Incluye las cinco maratones con más llegados en 2026: Nueva York, Londres, París, Chicago y Berlín.
+Traza una carrera en cualquier lugar del mundo y mira cómo la corren entre 100 y 500 corredores simulados, cada uno con su ritmo, su fondo y su estrategia. Incluye las cinco maratones con más llegados en 2026: Nueva York, Londres, París, Chicago y Berlín. Está en español y en inglés, con modo claro y oscuro.
 
 Web: https://gonfa1999.github.io/RunEverywhere/
 
@@ -15,8 +15,13 @@ node --test                   # pruebas del modelo de carrera y de los enlaces
 
 ## Archivos
 
-- `index.html`: página y estilos.
-- `app.js`: mapa, recorrido, participantes y animación.
+- `index.html` y `home.js`: portada, con una carrera de ejemplo en marcha.
+- `carrera.html` y `app.js`: la herramienta (mapa, recorrido, participantes y animación).
+- `sobre.html` y `chart.js`: explicación de la página y gráfico de estrategias.
+- `site.css` y `site.js`: colores, modo oscuro, menú superior, idioma y compartir.
+- `i18n.js`: textos en español e inglés. Los de «Sobre la página» están en `sobre.html`.
+- `course.js`: distancias, zonas de ritmo y carácter del recorrido.
+- `racemap.js`: capas del mapa que comparten la portada y la herramienta.
 - `marathons.js`: trazados y altitudes de las cinco maratones.
 - `field.js`: sorteo del pelotón a partir de una semilla.
 - `sim.js`: modelo de carrera (cansancio, cuestas y estrategias), sin dependencias de la página.

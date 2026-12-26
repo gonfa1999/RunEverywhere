@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sobre la página | RunEverywhere</title>
+<meta name="description" content="Cómo funciona RunEverywhere: el trazado, el modelo de carrera, las zonas de ritmo y los datos.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M7 25c0-9 18-5 18-13a6 6 0 0 0-12 0' fill='none' stroke='%23e65100' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="site.css">
+<script src="i18n.js"></script>
+<script src="site.js"></script>
+<style>
+html{scroll-padding-top:88px}
+.doc{display:grid;grid-template-columns:250px minmax(0,720px);gap:72px;padding:56px 0 88px}
+.toc{position:sticky;top:96px;align-self:start;display:grid}
+.toc a{padding:9px 0 9px 14px;border-left:2px solid var(--rule);color:var(--soft);text-decoration:none}.toc a:hover{color:var(--ink);border-color:var(--orange)}
+article{font-size:17px;line-height:1.6}
+h1{margin:0 0 40px;font-size:clamp(36px,5vw,56px);line-height:1.05;letter-spacing:-.04em}
+.lead{font-size:20px;color:var(--soft)}
+article section{margin-top:56px}
+h2{margin:0 0 14px;font-size:28px;line-height:1.2;letter-spacing:-.03em}
+h3{margin:28px 0 8px;font-size:18px}
+article p+p{margin-top:14px}
+dl{display:grid;grid-template-columns:170px 1fr;gap:12px 20px;margin:20px 0 0;padding-top:16px;border-top:1px solid var(--rule)}dt{font-weight:600}dd{margin:0;color:var(--soft)}
+.chart{margin-top:28px;font-size:15px;line-height:1.45}
+.hills{margin:20px 0 8px}.hills div{display:grid;grid-template-columns:56px 1fr 44px;gap:12px;align-items:center;font-size:15px;line-height:2}.hills i{display:block;height:14px;border-radius:0 4px 4px 0;background:var(--lilac)}
+.hills .zero i{background:var(--dot)}
+.z::before{content:"";display:inline-block;width:12px;height:12px;margin-right:8px;background:var(--c)}
+@media(max-width:900px){.doc{grid-template-columns:1fr;gap:32px;padding:36px 0 56px}.toc{position:static}article section{margin-top:44px}}
+@media(max-width:520px){dl{grid-template-columns:1fr;gap:2px}dd{margin-bottom:12px}}
+</style>
+</head>
+<body data-page="about">
+<script>Site.header()</script>
+<main class="wrap doc">
+<nav class="toc" data-lang="es" aria-label="En esta página"><a href="#que-es">¿Qué es?</a><a href="#trazado">¿Cómo se dibuja el recorrido?</a><a href="#modelo">¿Cómo funciona el modelo físico?</a><a href="#zonas">Zonas de ritmo y carácter</a><a href="#corredores">Corredores y estrategias</a><a href="#compartir">Guardar y compartir</a><a href="#datos">Datos y límites</a></nav>
+<nav class="toc" data-lang="en" aria-label="On this page"><a href="#que-es">What is it?</a><a href="#trazado">How does the course drawing work?</a><a href="#modelo">How does the physics model work?</a><a href="#zonas">Pace zones and course character</a><a href="#corredores">Runners and strategies</a><a href="#compartir">Saving and sharing</a><a href="#datos">Data and limits</a></nav>
+<article>
+ <h1><span data-lang="es">Sobre la página</span><span data-lang="en">About</span></h1>
+ <section id="que-es" style="margin-top:0">
+  <div data-lang="es"><h2>¿Qué es?</h2><p>RunEverywhere sirve para inventar carreras a pie y ver cómo saldrían. Eliges un recorrido en cualquier lugar del mundo, reúnes entre 100 y 500 corredores simulados y das la salida.</p><p>Funciona en el navegador, en ordenador y en móvil, sin instalar nada ni crear una cuenta. Para empezar rápido están las cinco maratones con más llegados en 2026: Nueva York, Londres, París, Chicago y Berlín.</p></div>
+  <div data-lang="en"><h2>What is it?</h2><p>RunEverywhere lets you invent running races and see how they would play out. You choose a course anywhere in the world, gather 100 to 500 simulated runners and start the race.</p><p>It runs in your browser, on a computer or a phone, with nothing to install and no account. To get going quickly, it includes the five marathons with the most finishers in 2026: New York, London, Paris, Chicago and Berlin.</p></div>
+ </section>
+ <section id="trazado">
+  <div data-lang="es"><h2>¿Cómo se dibuja el recorrido?</h2><p>Tocas el mapa y cada toque añade un punto, hasta un máximo de 50. La web une los puntos por calles y caminos por los que se puede ir a pie, o en línea recta si lo prefieres.</p><p>Puedes arrastrar un punto para moverlo, tocarlo para quitarlo o tocar la línea para insertar otro en medio. Con cada cambio se vuelven a calcular la distancia, las cuestas y el perfil.</p><dl><dt>Circuito</dt><dd>Vuelve al primer punto y admite hasta 50 vueltas.</dd><dt>Solo ida</dt><dd>Sale del primer punto y termina en el último.</dd><dt>Ida y vuelta</dt><dd>Llega al último punto y regresa por el mismo camino.</dd></dl></div>
+  <div data-lang="en"><h2>How does the course drawing work?</h2><p>Each tap on the map adds a point, up to 50. The site joins them along streets and paths you can walk, or in straight lines if you prefer.</p><p>Drag a point to move it, tap it to remove it, or tap the line to insert another in between. Every change recalculates the distance, the hills and the profile.</p><dl><dt>Loop</dt><dd>Returns to the first point, with up to 50 laps.</dd><dt>One way</dt><dd>Starts at the first point and ends at the last.</dd><dt>Out and back</dt><dd>Reaches the last point and returns the same way.</dd></dl></div>
+ </section>
+ <section id="modelo">
+  <div data-lang="es"><h2>¿Cómo funciona el modelo físico?</h2><p>Cada corredor tiene un ritmo de referencia, el que aguanta en 10 km llanos, y una reserva de energía que se agota justo en la meta si reparte bien el esfuerzo. El modelo avanza en pasos cortos y calcula en cada uno la velocidad y el gasto.</p><h3>La distancia</h3><p>Cuanto más larga es la carrera, más lento es el ritmo que se puede sostener. Se calcula con la fórmula de Riegel, y el fondo de cada corredor decide cuánto cae.</p><h3>El esfuerzo</h3><p>Ir más rápido cuesta mucho más de lo que se gana: un 10 % más de velocidad gasta la reserva un 60 % más deprisa. Por eso salir a tope acaba saliendo caro.</p></div>
+  <div data-lang="en"><h2>How does the physics model work?</h2><p>Every runner has a reference pace, the one they can hold over a flat 10 km, and an energy reserve that runs out right at the finish if they spend it well. The model moves in short steps and works out speed and energy cost at each one.</p><h3>Distance</h3><p>The longer the race, the slower the pace a runner can sustain. This uses Riegel’s formula, and each runner’s stamina decides how much they slow down.</p><h3>Effort</h3><p>Running faster costs far more than it gains: going 10% quicker drains the reserve 60% faster. That is why a fast start ends up costing time.</p></div>
+  <div class="chart" id="chart"></div>
+  <div data-lang="es"><h3>Las cuestas</h3><p>Subir gasta más energía por metro y bajar gasta menos, según las mediciones de Minetti y su equipo (2002). En bajada solo se aprovecha la mitad de la ventaja, porque hay que frenar. Así cambia el ritmo de alguien que corre a 5:00 min/km en llano:</p></div>
+  <div data-lang="en"><h3>Hills</h3><p>Climbing uses more energy per metre and descending uses less, following measurements by Minetti and colleagues (2002). Only half of the downhill advantage counts, because runners have to brake. This is how the pace changes for someone who runs 5:00 min/km on the flat:</p></div>
+  <div class="hills" id="hills"></div>
+  <div data-lang="es"><p class="muted">Pendiente y ritmo en min/km, con el mismo esfuerzo.</p><h3>El azar</h3><p>Nadie rinde igual todos los días. Cada corredor sale con una forma del día que suele variar alrededor de un 1 %, y su ritmo oscila un poco durante la carrera. Por eso al repetirla puede ganar otro.</p></div>
+  <div data-lang="en"><p class="muted">Gradient and pace in min/km, at the same effort.</p><h3>Chance</h3><p>Nobody performs the same every day. Each runner starts with a form on the day that usually varies by around 1%, and their pace drifts slightly during the race. Run it again and someone else may win.</p></div>
+ </section>
+ <section id="zonas">
+  <div data-lang="es"><h2>Zonas de ritmo y carácter del recorrido</h2><p>El recorrido se divide en zonas según lo que la pendiente hace con el ritmo. Las verás en una franja bajo el perfil y, si lo activas, también en el mapa.</p><dl><dt class="z" style="--c:var(--orange)">Más lento</dt><dd>La subida frena el ritmo más de un 4 %.</dd><dt class="z" style="--c:var(--lilac)">Normal</dt><dd>El ritmo se parece al de llano.</dd><dt class="z" style="--c:var(--violet)">Más rápido</dt><dd>La bajada mejora el ritmo más de un 3 %.</dd></dl><h3>El carácter</h3><p>Resume lo duro que es un recorrido por los metros que sube en cada kilómetro. También verás el kilómetro más duro, el más rápido y cuánto tiempo suman las cuestas.</p><dl><dt>Llano</dt><dd>Menos de 2,5 m por km, como Berlín o Chicago.</dd><dt>Ondulado</dt><dd>De 2,5 a 10 m por km, como Nueva York.</dd><dt>Exigente</dt><dd>De 10 a 25 m por km.</dd><dt>Montañoso</dt><dd>25 m por km o más.</dd></dl></div>
+  <div data-lang="en"><h2>Pace zones and course character</h2><p>The course is split into zones by what the gradient does to your pace. They appear in a strip under the profile and, if you turn it on, on the map too.</p><dl><dt class="z" style="--c:var(--orange)">Slower</dt><dd>The climb slows the pace by more than 4%.</dd><dt class="z" style="--c:var(--lilac)">Normal</dt><dd>The pace is close to flat running.</dd><dt class="z" style="--c:var(--violet)">Faster</dt><dd>The descent improves the pace by more than 3%.</dd></dl><h3>Character</h3><p>This sums up how tough a course is by how many metres it climbs per kilometre. You will also see the hardest kilometre, the fastest one and how much time the hills add.</p><dl><dt>Flat</dt><dd>Under 2.5 m per km, like Berlin or Chicago.</dd><dt>Rolling</dt><dd>2.5 to 10 m per km, like New York.</dd><dt>Demanding</dt><dd>10 to 25 m per km.</dd><dt>Mountainous</dt><dd>25 m per km or more.</dd></dl></div>
+ </section>
+ <section id="corredores">
+  <div data-lang="es"><h2>Corredores y estrategias</h2><p>El pelotón se sortea según el nivel que elijas. El dorsal 1 eres tú, y puedes cambiar el nombre, el ritmo, el fondo y la estrategia de cualquiera.</p><dl><dt>Ritmo constante</dt><dd>Reparte el esfuerzo por igual.</dd><dt>Sale a tope</dt><dd>Aprieta en el primer 30 % y luego aguanta con lo que queda.</dd><dt>De menos a más</dt><dd>Se reserva hasta la mitad y acelera después.</dd><dt>Sprint final</dt><dd>Guarda algo de energía para el último 8 %.</dd><dt>Cambios de ritmo</dt><dd>Alterna un minuto fuerte con tres más suaves.</dd><dt>Ataca en cuestas</dt><dd>Aprieta en las subidas y recupera en las bajadas.</dd><dt>Corre y camina</dt><dd>Corre cuatro minutos y camina uno.</dd></dl></div>
+  <div data-lang="en"><h2>Runners and strategies</h2><p>The field is drawn at random from the level you choose. Bib 1 is you, and you can change anyone’s name, pace, stamina and strategy.</p><dl><dt>Even pace</dt><dd>Spreads the effort evenly.</dd><dt>Fast start</dt><dd>Pushes for the first 30%, then hangs on with what is left.</dd><dt>Negative split</dt><dd>Holds back until halfway, then speeds up.</dd><dt>Finishing kick</dt><dd>Saves some energy for the last 8%.</dd><dt>Surges</dt><dd>Alternates one hard minute with three easier ones.</dd><dt>Attacks the hills</dt><dd>Pushes on climbs and recovers on descents.</dd><dt>Run and walk</dt><dd>Runs for four minutes and walks for one.</dd></dl></div>
+ </section>
+ <section id="compartir">
+  <div data-lang="es"><h2>Guardar y compartir</h2><p>Tu carrera se guarda sola en tu navegador. El botón Compartir crea un enlace que contiene el recorrido y los corredores. Quien lo abra verá la misma carrera, con el mismo resultado en la primera salida.</p><p>También puedes descargar el recorrido en GPX para llevarlo a un reloj o a otra aplicación.</p></div>
+  <div data-lang="en"><h2>Saving and sharing</h2><p>Your race is saved automatically in your browser. The Share button creates a link that contains the course and the runners. Whoever opens it sees the same race, with the same result the first time it is run.</p><p>You can also download the course as a GPX file for a watch or another app.</p></div>
+ </section>
+ <section id="datos">
+  <div data-lang="es"><h2>Datos y límites</h2><p>El mapa es de OpenFreeMap y las rutas a pie del servicio de FOSSGIS, ambos con datos de OpenStreetMap. Las imágenes de satélite son de Esri, las altitudes de Terrain Tiles y el buscador usa Photon y Open-Meteo. Estos servicios reciben la zona que miras, los puntos que marcas y lo que buscas.</p><p>Los trazados de las maratones siguen sus calles, pero no son oficiales. La distancia está ajustada a 42,195 km y la altura de los dos puentes grandes de Nueva York es aproximada.</p><p>Los tiempos son estimaciones. El modelo no tiene en cuenta el viento, el calor, los avituallamientos, las curvas ni los atascos de la salida, así que no lo uses para planificar tu salud ni tu entrenamiento.</p><p><a href="https://github.com/gonfa1999/RunEverywhere#readme">Fuentes y código en GitHub</a></p></div>
+  <div data-lang="en"><h2>Data and limits</h2><p>The map comes from OpenFreeMap and the walking routes from the FOSSGIS service, both using OpenStreetMap data. Satellite imagery is from Esri, elevation from Terrain Tiles, and search uses Photon and Open-Meteo. These services receive the area you view, the points you mark and what you search for.</p><p>The marathon courses follow the real streets but are not official. The distance is adjusted to 42.195 km, and the height of New York’s two big bridges is approximate.</p><p>Times are estimates. The model ignores wind, heat, aid stations, corners and congestion at the start, so do not use it to plan your health or training.</p><p><a href="https://github.com/gonfa1999/RunEverywhere#readme">Sources and code on GitHub (in Spanish)</a></p></div>
+ </section>
+ <p style="margin-top:56px"><a class="go" href="carrera.html"><span data-lang="es">Ir a la carrera</span><span data-lang="en">Go to the race</span></a></p>
+</article>
+</main>
+<footer class="foot"><span>RunEverywhere</span><span><span data-lang="es">Mapa © OpenStreetMap, OpenMapTiles y OpenFreeMap. Trazados no oficiales.</span><span data-lang="en">Map © OpenStreetMap, OpenMapTiles and OpenFreeMap. Unofficial courses.</span></span><a href="https://github.com/gonfa1999/RunEverywhere"><span data-lang="es">Código en GitHub</span><span data-lang="en">Code on GitHub</span></a></footer>
+<script src="sim.js"></script>
+<script src="course.js"></script>
+<script src="racemap.js"></script>
+<script src="chart.js"></script>
+<script>
+StrategyChart.mount(document.getElementById('chart'));
+{ const g = [-6, -4, -2, 0, 2, 4, 6], p = g.map(x => 300 * Sim.hillCost(x / 100)), max = Math.max(...p);
+  document.getElementById('hills').innerHTML = g.map((x, i) => `<div${x ? '' : ' class="zero"'}><span>${x > 0 ? '+' : x < 0 ? '−' : ''}${Math.abs(x)} %</span><i style="width:${p[i] / max * 100}%"></i><b>${RaceMap.clock(p[i])}</b></div>`).join(''); }
+</script>
+</body>
+</html>

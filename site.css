@@ -1,0 +1,48 @@
+:root{color-scheme:light;--bg:#fff;--ink:#1f1735;--soft:#5f5775;--rule:#e3deee;--edge:#cfc8df;--orange:#e65100;--cta:#d14600;--cta-hover:#b53c00;--lilac:#c9b8f5;--lilac-soft:#f3effd;--lilac-fill:#e6ddfb;--dot:#8f73e0;--violet:#6d4fc4;--warn:#fff0e6;--bad:#b3261e;--bad-bg:#fdeeed;--off:#8d86a0}
+:root[data-theme=dark]{color-scheme:dark;--bg:#1b1628;--ink:#f1edfb;--soft:#b0a7c8;--rule:#352d4b;--edge:#4a4066;--orange:#f0641e;--cta:#d14600;--cta-hover:#e65100;--lilac:#5a469c;--lilac-soft:#282040;--lilac-fill:#3b2f62;--dot:#8e72e6;--violet:#bda9fa;--warn:#40261a;--bad:#ff9b91;--bad-bg:#3d1f28;--off:#80779a}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;color:var(--ink);background:var(--bg);font:15px/1.45 "Libre Franklin",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--violet);outline-offset:2px}
+p{margin:0}
+.muted{color:var(--soft);font-size:14px}
+.btn{display:inline-grid;place-items:center;min-height:44px;padding:0 16px;border:1px solid var(--edge);border-radius:6px;background:var(--bg);font-weight:500;text-decoration:none}
+.btn:hover{background:var(--lilac-soft)}.btn:disabled{color:var(--off);background:none;cursor:not-allowed}
+.go{display:inline-grid;place-items:center;min-height:44px;padding:0 22px;border:0;border-radius:6px;background:var(--cta);color:#fff;font-size:17px;font-weight:700;letter-spacing:-.01em;white-space:nowrap;text-decoration:none}
+.go:hover{background:var(--cta-hover)}.go:disabled{background:var(--rule);color:var(--soft);cursor:not-allowed}
+.bar{position:sticky;top:0;z-index:9;display:flex;align-items:center;gap:20px;height:64px;padding:0 24px;border-bottom:1px solid var(--rule);background:var(--bg)}
+.logo{display:flex;align-items:center;gap:10px;margin-right:auto;font-size:19px;font-weight:700;letter-spacing:-.02em;text-decoration:none}
+#menu{display:flex;align-items:center;gap:4px}
+#menu>a,#menu>button{display:grid;place-items:center;min-height:44px;padding:0 14px;border:0;border-radius:6px;background:none;font-weight:500;text-decoration:none}
+#menu>a:hover,#menu button:hover{background:var(--lilac-soft)}
+#menu [aria-current]{font-weight:700;box-shadow:inset 0 -3px var(--orange);border-radius:0}
+#menu #link{width:200px;min-height:44px}
+.tools{display:flex;align-items:center;gap:4px;margin-left:8px;padding-left:12px;border-left:1px solid var(--rule)}
+.tools button{display:grid;place-items:center;min-width:40px;height:44px;padding:0;border:0;border-radius:6px;background:none;color:var(--soft);font-size:14px;font-weight:600}
+.langs{display:flex}.langs [aria-pressed=true]{color:var(--ink);text-decoration:underline;text-decoration-color:var(--orange);text-decoration-thickness:3px;text-underline-offset:6px}
+#theme{color:var(--ink)}.sun,:root[data-theme=dark] .moon{display:none}:root[data-theme=dark] .sun{display:block}
+#burger{display:none;place-items:center;width:44px;height:44px;padding:0;border:1px solid var(--edge);border-radius:6px;background:none}
+:root[lang=es] [data-lang=en],:root[lang=en] [data-lang=es]{display:none!important}
+.foot{display:flex;flex-wrap:wrap;gap:8px 28px;justify-content:space-between;padding:28px max(24px,calc(50vw - 616px));border-top:1px solid var(--rule);color:var(--soft);font-size:14px}
+@media(max-width:820px){
+ .bar{height:56px;padding:0 16px;gap:8px}.logo{font-size:17px;gap:8px}.go{padding:0 14px;font-size:16px}#burger{display:grid}
+ #menu{display:none;position:absolute;left:0;right:0;top:100%;flex-direction:column;align-items:stretch;gap:0;padding:8px 0 12px;border-bottom:1px solid var(--rule);background:var(--bg);box-shadow:0 16px 24px #0003}
+ .bar.open #menu{display:flex}
+ #menu>a,#menu>button{place-items:center start;min-height:52px;padding:0 16px;border-radius:0;font-size:17px}
+ #menu [aria-current]{box-shadow:inset 3px 0 var(--orange)}
+ .tools{justify-content:space-between;margin:8px 16px 0;padding:8px 0 0;border-left:0;border-top:1px solid var(--rule)}.tools button{min-width:48px;font-size:16px}
+ #menu #link{width:auto;margin:8px 16px}
+}
+@media(max-width:360px){.bar .logo svg{display:none}}
+/* Portada y «Sobre la página» */
+.wrap{width:min(1232px,100% - 48px);margin:auto}
+.chart .key{display:flex;flex-wrap:wrap;gap:4px 18px;margin-bottom:8px}.chart .key span::before,.tip span::before{content:"";display:inline-block;width:14px;height:3px;margin:0 8px 4px 0;background:var(--c)}
+.chart text{font:13px "Libre Franklin",sans-serif;fill:var(--soft)}.chart text.lab{font-size:14px;font-weight:600;fill:var(--ink)}
+.chart svg{display:block;touch-action:pan-y}
+.plot{position:relative}.tip{position:absolute;top:30px;display:grid;gap:2px;padding:10px 12px;border:1px solid var(--edge);border-radius:6px;background:var(--bg);font-size:14px;white-space:nowrap;pointer-events:none}
+.chart details{margin-top:10px;font-size:14px}.chart summary{min-height:44px;line-height:44px;cursor:pointer;font-weight:500}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%}th,td{padding:8px 10px 8px 0;border-bottom:1px solid var(--rule);text-align:left}
+@media(max-width:820px){.wrap{width:calc(100% - 32px)}}
